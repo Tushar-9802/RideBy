@@ -6,7 +6,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,6 +13,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -41,6 +41,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hnesslink.R
@@ -123,8 +124,7 @@ fun ConnectionScreen(vm: HnessViewModel) {
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
+                .padding(horizontal = 24.dp),
         ) {
             if (routes.size > 1) {
                 HnHeader(
@@ -134,26 +134,18 @@ fun ConnectionScreen(vm: HnessViewModel) {
                 )
             } else {
                 Spacer(Modifier.height(if (compact) 8.dp else 24.dp))
-                Box(
-                    modifier = Modifier
-                        .size(if (compact) 60.dp else 76.dp)
-                        .clip(RoundedCornerShape(20.dp))
-                        .background(HnessColors.Surface)
-                        .border(1.dp, HnessColors.Outline, RoundedCornerShape(20.dp)),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_brand_mark),
-                        contentDescription = stringResource(R.string.conn_title),
-                        tint = Color.Unspecified,
-                        modifier = Modifier.size(if (compact) 38.dp else 48.dp),
-                    )
-                }
+                Icon(
+                    painter = painterResource(R.drawable.ic_brand_mark),
+                    contentDescription = null,
+                    tint = Color.Unspecified,
+                    modifier = Modifier.size(if (compact) 40.dp else 64.dp),
+                )
                 Spacer(Modifier.height(if (compact) 8.dp else 14.dp))
                 Text(
                     text = stringResource(R.string.conn_title),
-                    fontSize = if (compact) 28.sp else 34.sp,
-                    fontWeight = FontWeight.Bold,
+                    fontSize = if (compact) 32.sp else 52.sp,
+                    lineHeight = if (compact) 38.sp else 60.sp,
+                    letterSpacing = (-0.03).em,
                     color = HnessColors.TextPrimary,
                 )
             }
@@ -176,16 +168,15 @@ fun ConnectionScreen(vm: HnessViewModel) {
             HnButton(
                 text = stringResource(if (state.isActive) R.string.conn_stop else R.string.conn_scan),
                 onClick = { if (state.isActive) vm.stopSession() else requestScan() },
-                containerColor = if (state.isActive) HnessColors.SurfaceVariant else HnessColors.Rust,
-                contentColor = if (state.isActive) HnessColors.TextPrimary else HnessColors.OnRust,
-                height = if (compact) 68 else 80,
+                containerColor = if (state.isActive) HnessColors.SurfaceVariant else HnessColors.Action,
+                contentColor = if (state.isActive) HnessColors.TextPrimary else HnessColors.OnAction,
+                height = if (compact) 60 else 68,
             )
             Spacer(Modifier.height(if (compact) 12.dp else 16.dp))
             HnListRow(
                 title = stringResource(R.string.conn_test_connection),
                 subtitle = if (state.connected) null else stringResource(R.string.conn_test_hint),
                 onClick = vm::testConnection,
-                iconRes = R.drawable.ic_settings,
             )
             Spacer(Modifier.height(8.dp))
             val rssiText = state.rssi?.let { "$it dBm" } ?: "–"
@@ -199,10 +190,8 @@ fun ConnectionScreen(vm: HnessViewModel) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(HnessColors.Surface)
-                    .border(1.dp, HnessColors.Outline, RoundedCornerShape(16.dp))
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                    .flatRow(false)
+                    .padding(vertical = 14.dp),
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -250,7 +239,6 @@ fun ConnectionScreen(vm: HnessViewModel) {
             Spacer(Modifier.height(6.dp))
             Column(
                 modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 PermissionRow(
                     title = stringResource(
@@ -312,7 +300,6 @@ fun ConnectionScreen(vm: HnessViewModel) {
             Spacer(Modifier.height(if (compact) 12.dp else 18.dp))
             HnListRow(
                 title = stringResource(R.string.rs_settings),
-                iconRes = R.drawable.ic_settings,
                 onClick = { vm.navigate(Route(AppScreen.SETTINGS)) },
             )
             Spacer(Modifier.height(if (compact) 8.dp else 16.dp))
@@ -330,9 +317,9 @@ private fun PermissionRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .background(HnessColors.Surface)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .heightIn(min = 60.dp)
+            .flatRow(false)
+            .padding(vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f)) {
@@ -355,7 +342,7 @@ private fun PermissionRow(
                 text = stringResource(R.string.perm_granted),
                 fontSize = 15.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = HnessColors.Accent,
+                color = HnessColors.TextSecondary,
             )
         } else {
             Text(
@@ -364,9 +351,8 @@ private fun PermissionRow(
                 fontWeight = FontWeight.Bold,
                 color = HnessColors.Accent,
                 modifier = Modifier
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(HnessColors.SurfaceVariant)
-                    .border(1.dp, HnessColors.Accent, RoundedCornerShape(20.dp))
+                    .clip(RoundedCornerShape(4.dp))
+                    .border(1.dp, HnessColors.Accent, RoundedCornerShape(4.dp))
                     .clickable(onClick = onGrant)
                     .padding(horizontal = 16.dp, vertical = 9.dp),
             )

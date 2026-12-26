@@ -111,15 +111,13 @@ fun CallScreen(vm: HnessViewModel) {
                     .weight(1f)
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 20.dp),
+                    .padding(horizontal = 24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
             ) {
-                HnAvatar(name = call.caller, size = if (compact) 86 else 118)
-                Spacer(Modifier.height(if (compact) 10.dp else 22.dp))
                 Text(
                     text = call.caller,
-                    fontSize = if (compact) 26.sp else 32.sp,
+                    fontSize = if (compact) 28.sp else 40.sp,
                     fontWeight = FontWeight.Bold,
                     color = HnessColors.TextPrimary,
                     textAlign = TextAlign.Center,
@@ -134,7 +132,7 @@ fun CallScreen(vm: HnessViewModel) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 20.dp),
+                    .padding(horizontal = 24.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 val declineColor = Color(0xFF1B0505)
@@ -185,23 +183,14 @@ fun CallScreen(vm: HnessViewModel) {
                 }
             }
             Spacer(Modifier.height(if (compact) 8.dp else 12.dp))
-            HnBackTile(
-                onClick = {
-                    vm.declineActiveCall()
-                    vm.back()
-                },
-                modifier = Modifier.padding(horizontal = 20.dp),
-                height = if (compact) 56 else 64,
-            )
         } else {
             Column(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
                     .verticalScroll(listScroll)
-                    .padding(horizontal = 20.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
+                    .padding(horizontal = 24.dp),
+                            ) {
                 Spacer(Modifier.height(4.dp))
                 HnSectionLabel(stringResource(R.string.comm_recent_calls))
                 if (state.recentCalls.isEmpty()) {
@@ -217,7 +206,6 @@ fun CallScreen(vm: HnessViewModel) {
                         title = recent.name,
                         subtitle = recent.number,
                         trailing = Formatters.shortTime(recent.timeMs),
-                        iconRes = R.drawable.ic_call,
                         selected = safeSelected == index,
                         onClick = { vm.callNumber(recent.number) },
                     )
@@ -229,18 +217,12 @@ fun CallScreen(vm: HnessViewModel) {
                         HnListRow(
                             title = contact.name,
                             subtitle = contact.phone,
-                            iconRes = R.drawable.ic_call,
-                            selected = safeSelected == state.recentCalls.size + index,
+                                selected = safeSelected == state.recentCalls.size + index,
                             onClick = { vm.callNumber(contact.phone) },
                         )
                     }
                 }
             }
-            HnBackTile(
-                onClick = vm::back,
-                modifier = Modifier.padding(horizontal = 20.dp),
-                height = if (compact) 56 else 64,
-            )
         }
         Spacer(Modifier.height(if (compact) 8.dp else 16.dp))
     }

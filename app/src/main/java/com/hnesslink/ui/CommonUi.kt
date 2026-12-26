@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -17,13 +18,17 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -34,64 +39,39 @@ import androidx.compose.ui.unit.sp
 import com.hnesslink.R
 import com.hnesslink.ui.theme.HnessColors
 
-/** Card or row fill: selected rows use the accent tint, other rows use the surface colour. */
-fun tileColor(selected: Boolean): Color =
-    if (selected) HnessColors.SelectedSurface else HnessColors.Surface
-
-/** Strong accent border for the selected row or card. */
-fun Modifier.selectedBorder(selected: Boolean, shape: Shape): Modifier =
+/** Flat row: a hairline below, and a caramel bar with a soft fade when selected. The bar sits in the screen margin. */
+fun Modifier.flatRow(selected: Boolean): Modifier = drawBehind {
+    val line = 1.dp.toPx()
+    drawRect(HnessColors.Outline, Offset(0f, size.height - line), Size(size.width, line))
     if (selected) {
-        border(3.dp, HnessColors.Rust, shape)
-    } else {
-        border(1.dp, HnessColors.Outline, shape)
-    }
-
-/** Round icon button used for Back and other single-icon controls. */
-@Composable
-fun HnCircleButton(
-    onClick: () -> Unit,
-    contentDescription: String,
-    modifier: Modifier = Modifier,
-    size: Int = 56,
-    iconSize: Int = 28,
-    content: @Composable () -> Unit,
-) {
-    Box(
-        modifier = modifier
-            .size(size.dp)
-            .clip(CircleShape)
-            .background(HnessColors.Surface)
-            .border(1.dp, HnessColors.Outline, CircleShape)
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Box(
-            modifier = Modifier.size(iconSize.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            content()
-        }
+        val left = -16.dp.toPx()
+        drawRect(
+            Brush.horizontalGradient(listOf(HnessColors.SelectedSurface, Color.Transparent), startX = left),
+            Offset(left, 0f),
+            Size(size.width - left, size.height),
+        )
+        drawRect(HnessColors.Accent, Offset(left, 0f), Size(4.dp.toPx(), size.height))
     }
 }
 
-/** Back button used in the top-left corner of every sub screen. */
+/** Back arrow in the top-left corner of every sub screen. */
 @Composable
 fun HnBackButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     size: Int = 56,
 ) {
-    HnCircleButton(
-        onClick = onClick,
-        contentDescription = stringResource(R.string.common_back),
-        modifier = modifier,
-        size = size,
-        iconSize = if (size < 52) 24 else 28,
+    Box(
+        modifier = modifier
+            .size(size.dp)
+            .clip(CircleShape)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
     ) {
         Icon(
             painter = painterResource(R.drawable.ic_back),
-            contentDescription = null,
-            tint = HnessColors.TextPrimary,
+            contentDescription = stringResource(R.string.common_back),
+            tint = HnessColors.Accent,
             modifier = Modifier.size(28.dp),
         )
     }
@@ -111,20 +91,20 @@ fun HnHeader(
         modifier = modifier
             .fillMaxWidth()
             .padding(
-                start = 16.dp,
-                end = 20.dp,
+                start = 8.dp,
+                end = 24.dp,
                 top = if (compact) 4.dp else 12.dp,
                 bottom = if (compact) 4.dp else 6.dp,
             ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         HnBackButton(onClick = onBack, size = if (compact) 48 else 56)
-        Spacer(Modifier.width(14.dp))
+        Spacer(Modifier.width(4.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
-                fontSize = if (compact) 24.sp else 28.sp,
-                fontWeight = FontWeight.Bold,
+                fontSize = if (compact) 22.sp else 26.sp,
+                fontWeight = FontWeight.Normal,
                 color = HnessColors.TextPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -151,10 +131,9 @@ fun HnHeader(
 fun HnSectionLabel(text: String, modifier: Modifier = Modifier) {
     Text(
         text = text,
-        fontSize = 16.sp,
-        fontWeight = FontWeight.SemiBold,
-        color = HnessColors.TextSecondary,
-        modifier = modifier.padding(horizontal = 4.dp, vertical = 2.dp),
+        fontSize = 14.sp,
+        color = HnessColors.Accent,
+        modifier = modifier.padding(top = 20.dp, bottom = 6.dp),
     )
 }
 
@@ -167,56 +146,36 @@ fun HnListRow(
     subtitle: String? = null,
     trailing: String? = null,
     selected: Boolean = false,
-    iconRes: Int? = null,
     destructive: Boolean = false,
     height: Int? = null,
 ) {
-    val shape = RoundedCornerShape(16.dp)
     Row(
         modifier = modifier
             .fillMaxWidth()
             .then(if (height != null) Modifier.height(height.dp) else Modifier)
-            .clip(shape)
-            .background(tileColor(selected))
-            .selectedBorder(selected, shape)
+            .heightIn(min = 64.dp)
+            .flatRow(selected)
             .clickable(onClick = onClick)
-            .padding(horizontal = 18.dp, vertical = 14.dp),
+            .padding(vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (iconRes != null) {
-            Box(
-                modifier = Modifier
-                    .size(44.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(HnessColors.SurfaceVariant),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    painter = painterResource(iconRes),
-                    contentDescription = null,
-                    tint = when {
-                        destructive -> HnessColors.Red
-                        selected -> HnessColors.Accent
-                        else -> HnessColors.TextPrimary
-                    },
-                    modifier = Modifier.size(26.dp),
-                )
-            }
-            Spacer(Modifier.width(14.dp))
-        }
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
-                fontSize = 21.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = if (destructive) HnessColors.Red else HnessColors.TextPrimary,
+                fontSize = 19.sp,
+                fontWeight = FontWeight.Medium,
+                color = when {
+                    destructive -> HnessColors.Red
+                    selected -> HnessColors.Accent
+                    else -> HnessColors.TextPrimary
+                },
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             if (!subtitle.isNullOrBlank()) {
                 Text(
                     text = subtitle,
-                    fontSize = 16.sp,
+                    fontSize = 15.sp,
                     color = HnessColors.TextSecondary,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
@@ -227,7 +186,7 @@ fun HnListRow(
             Spacer(Modifier.width(10.dp))
             Text(
                 text = trailing,
-                fontSize = 16.sp,
+                fontSize = 15.sp,
                 color = HnessColors.TextSecondary,
                 textAlign = TextAlign.End,
                 maxLines = 1,
@@ -247,113 +206,77 @@ fun HnToggleRow(
     selected: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val shape = RoundedCornerShape(16.dp)
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clip(shape)
-            .background(tileColor(selected))
-            .selectedBorder(selected, shape)
+            .heightIn(min = 64.dp)
+            .flatRow(selected)
             .clickable(onClick = onToggle)
-            .padding(horizontal = 18.dp, vertical = 12.dp),
+            .padding(vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
-                fontSize = 21.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = HnessColors.TextPrimary,
+                fontSize = 19.sp,
+                fontWeight = FontWeight.Medium,
+                color = if (selected) HnessColors.Accent else HnessColors.TextPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = subtitle,
-                fontSize = 16.sp,
+                fontSize = 15.sp,
                 color = HnessColors.TextSecondary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
         }
         Spacer(Modifier.width(12.dp))
-        Switch(checked = checked, onCheckedChange = { onToggle() })
+        Switch(
+            checked = checked,
+            onCheckedChange = { onToggle() },
+            colors = SwitchDefaults.colors(
+                uncheckedThumbColor = HnessColors.TextSecondary,
+                uncheckedBorderColor = HnessColors.TextSecondary,
+            ),
+        )
     }
 }
 
-/**
- * Big tap target card for the home screen. The top tap layer keeps the whole
- * card clickable, with the bike keys and with a finger or glove.
- */
+/** Home menu row: large name on the left, live detail on the right. */
 @Composable
-fun HnFeatureCard(
+fun HnMenuRow(
     label: String,
     detail: String?,
-    iconRes: Int,
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    height: Int = 136,
-    trailing: (@Composable () -> Unit)? = null,
 ) {
-    val shape = RoundedCornerShape(20.dp)
-    Box(
+    Row(
         modifier = modifier
             .fillMaxWidth()
-            .height(height.dp)
-            .clip(shape)
-            .background(tileColor(selected))
-            .selectedBorder(selected, shape),
+            .height(58.dp)
+            .flatRow(selected)
+            .clickable(onClick = onClick),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 18.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(if (height < 120) 48.dp else 58.dp)
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(if (selected) HnessColors.AccentDark else HnessColors.SurfaceVariant),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    painter = painterResource(iconRes),
-                    contentDescription = null,
-                    tint = if (selected) HnessColors.Accent else HnessColors.TextPrimary,
-                    modifier = Modifier.size(if (height < 120) 28.dp else 32.dp),
-                )
-            }
-            Spacer(Modifier.width(14.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = label,
-                    fontSize = if (height < 120) 24.sp else 28.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = HnessColors.TextPrimary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                if (!detail.isNullOrBlank()) {
-                    Spacer(Modifier.height(2.dp))
-                    Text(
-                        text = detail,
-                        fontSize = 16.sp,
-                        color = HnessColors.TextSecondary,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-            if (trailing != null) {
-                Spacer(Modifier.width(10.dp))
-                trailing()
-            }
-        }
-        Box(
-            modifier = Modifier
-                .matchParentSize()
-                .clickable(onClick = onClick),
+        Text(
+            text = label,
+            fontSize = 24.sp,
+            fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal,
+            color = if (selected) HnessColors.Accent else HnessColors.TextPrimary,
+            maxLines = 1,
+        )
+        Spacer(Modifier.width(16.dp))
+        Text(
+            text = detail.orEmpty(),
+            fontSize = 14.sp,
+            color = HnessColors.TextSecondary,
+            textAlign = TextAlign.End,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
         )
     }
 }
@@ -370,7 +293,7 @@ fun HnActionButton(
     Box(
         modifier = modifier
             .height(height.dp)
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(4.dp))
             .background(containerColor)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
@@ -385,23 +308,23 @@ fun HnButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    containerColor: Color = HnessColors.Rust,
-    contentColor: Color = HnessColors.OnRust,
-    height: Int = 80,
+    containerColor: Color = HnessColors.Action,
+    contentColor: Color = HnessColors.OnAction,
+    height: Int = 68,
 ) {
     Box(
         modifier = modifier
             .fillMaxWidth()
             .height(height.dp)
-            .clip(RoundedCornerShape(18.dp))
+            .clip(RoundedCornerShape(4.dp))
             .background(containerColor)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = text,
-            fontSize = 24.sp,
-            fontWeight = FontWeight.Bold,
+            fontSize = 20.sp,
+            fontWeight = FontWeight.Medium,
             color = contentColor,
             textAlign = TextAlign.Center,
         )
@@ -420,9 +343,8 @@ fun HnBackTile(
         modifier = modifier
             .fillMaxWidth()
             .height(height.dp)
-            .clip(RoundedCornerShape(16.dp))
-            .background(HnessColors.SurfaceVariant)
-            .border(1.dp, HnessColors.Outline, RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(4.dp))
+            .background(HnessColors.Background.copy(alpha = 0.7f))
             .clickable(onClick = onClick)
             .padding(horizontal = 20.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -445,27 +367,6 @@ fun HnBackTile(
     }
 }
 
-/** Round avatar with the first letter of a name. */
-@Composable
-fun HnAvatar(name: String, modifier: Modifier = Modifier, size: Int = 110) {
-    val initial = name.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "?"
-    Box(
-        modifier = modifier
-            .size(size.dp)
-            .clip(CircleShape)
-            .background(HnessColors.SurfaceVariant)
-            .border(2.dp, HnessColors.Accent, CircleShape),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = initial,
-            fontSize = (size * 0.44f).sp,
-            fontWeight = FontWeight.Bold,
-            color = HnessColors.TextPrimary,
-        )
-    }
-}
-
 /** Small chip used for nearby searches on the Navigation screen. */
 @Composable
 fun HnChip(
@@ -474,20 +375,19 @@ fun HnChip(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val shape = RoundedCornerShape(24.dp)
+    val shape = RoundedCornerShape(4.dp)
     Box(
         modifier = modifier
             .clip(shape)
-            .background(tileColor(selected))
-            .selectedBorder(selected, shape)
+            .background(if (selected) HnessColors.SelectedSurface else Color.Transparent)
+            .border(1.dp, if (selected) HnessColors.Accent else HnessColors.Outline, shape)
             .clickable(onClick = onClick)
             .padding(horizontal = 20.dp, vertical = 14.dp),
     ) {
         Text(
             text = label,
-            fontSize = 19.sp,
-            fontWeight = FontWeight.Medium,
-            color = HnessColors.TextPrimary,
+            fontSize = 17.sp,
+            color = if (selected) HnessColors.Accent else HnessColors.TextPrimary,
         )
     }
 }

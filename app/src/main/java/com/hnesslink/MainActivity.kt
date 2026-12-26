@@ -55,7 +55,7 @@ class MainActivity : ComponentActivity() {
                 showSplash = false
             }
             if (showSplash) {
-                HnessSplash()
+                HnessLinkTheme { HnessSplash() }
             } else {
                 val state by viewModel.settingsState.collectAsStateWithLifecycle()
                 HnessLinkTheme(fontSize = state.settings.fontSize) {

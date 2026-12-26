@@ -1,10 +1,8 @@
 package com.hnesslink.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -37,7 +35,6 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -83,9 +80,7 @@ fun MusicScreen(vm: HnessViewModel) {
                 Row(
                     modifier = Modifier
                         .widthIn(max = 156.dp)
-                        .clip(RoundedCornerShape(24.dp))
-                        .background(HnessColors.Surface)
-                        .border(1.dp, HnessColors.Outline, RoundedCornerShape(24.dp))
+                        .clip(RoundedCornerShape(4.dp))
                         .clickable { showPicker = true }
                         .padding(horizontal = 12.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -110,32 +105,15 @@ fun MusicScreen(vm: HnessViewModel) {
                 .weight(1f)
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
+                .padding(horizontal = 24.dp),
             verticalArrangement = Arrangement.Center,
         ) {
-            Box(
-                modifier = Modifier
-                    .size(if (compact) 76.dp else 128.dp)
-                    .clip(RoundedCornerShape(24.dp))
-                    .background(HnessColors.Surface),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_music_note),
-                    contentDescription = null,
-                    tint = HnessColors.Accent,
-                    modifier = Modifier.size(if (compact) 38.dp else 60.dp),
-                )
-            }
-            Spacer(Modifier.height(if (compact) 6.dp else 18.dp))
             Text(
                 text = music.title ?: stringResource(R.string.music_no_music),
-                fontSize = if (compact) 22.sp else 28.sp,
-                fontWeight = FontWeight.Bold,
+                fontSize = if (compact) 24.sp else 38.sp,
+                lineHeight = if (compact) 30.sp else 46.sp,
                 color = HnessColors.TextPrimary,
-                textAlign = TextAlign.Center,
-                maxLines = 2,
+                maxLines = 3,
                 overflow = TextOverflow.Ellipsis,
             )
             Spacer(Modifier.height(4.dp))
@@ -143,7 +121,6 @@ fun MusicScreen(vm: HnessViewModel) {
                 text = music.artist ?: stringResource(R.string.rs_music_hint),
                 fontSize = if (compact) 16.sp else 19.sp,
                 color = HnessColors.TextSecondary,
-                textAlign = TextAlign.Center,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -152,13 +129,13 @@ fun MusicScreen(vm: HnessViewModel) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp),
+                .padding(horizontal = 24.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             HnActionButton(
                 onClick = vm::togglePlayPause,
                 modifier = Modifier.weight(1f),
-                containerColor = HnessColors.Rust,
+                containerColor = HnessColors.Action,
                 height = if (compact) 72 else 92,
             ) {
                 Icon(
@@ -168,7 +145,7 @@ fun MusicScreen(vm: HnessViewModel) {
                     contentDescription = stringResource(
                         if (music.playing) R.string.music_pause else R.string.music_play,
                     ),
-                    tint = HnessColors.OnRust,
+                    tint = HnessColors.OnAction,
                     modifier = Modifier.size(if (compact) 32.dp else 40.dp),
                 )
             }
@@ -187,11 +164,6 @@ fun MusicScreen(vm: HnessViewModel) {
             }
         }
         Spacer(Modifier.height(if (compact) 8.dp else 12.dp))
-        HnBackTile(
-            onClick = vm::back,
-            modifier = Modifier.padding(horizontal = 20.dp),
-            height = if (compact) 56 else 64,
-        )
         Spacer(Modifier.height(if (compact) 8.dp else 16.dp))
     }
 
@@ -251,7 +223,7 @@ private fun MusicAppRow(label: String, selected: Boolean, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(10.dp))
+            .clip(RoundedCornerShape(4.dp))
             .background(if (selected) HnessColors.SelectedSurface else Color.Transparent)
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 12.dp),

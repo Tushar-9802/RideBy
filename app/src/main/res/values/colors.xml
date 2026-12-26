@@ -1,4 +1,4 @@
 <resources>
-    <color name="hness_background">#140C0A</color>
-    <color name="ic_launcher_background">#3B1015</color>
+    <color name="hness_background">#000000</color>
+    <color name="ic_launcher_background">#000000</color>
 </resources>

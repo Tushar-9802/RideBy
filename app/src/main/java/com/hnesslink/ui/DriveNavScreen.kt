@@ -1,7 +1,6 @@
 package com.hnesslink.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -29,6 +28,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
@@ -102,7 +102,7 @@ fun DriveNavScreen(vm: HnessViewModel) {
     LaunchedEffect(safeSelected) {
         try {
             scrollState.animateScrollTo(
-                (safeSelected * (if (compact) 76 else 88) * density.density).toInt(),
+                (safeSelected * 72 * density.density).toInt(),
             )
         } catch (_: Exception) {
             // Ignore scroll errors on a short screen.
@@ -124,11 +124,9 @@ fun DriveNavScreen(vm: HnessViewModel) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp)
-                .height((if (compact) 104 else 176).dp)
-                .clip(RoundedCornerShape(18.dp))
-                .background(HnessColors.Surface)
-                .border(1.dp, HnessColors.Outline, RoundedCornerShape(18.dp)),
+                .height((if (compact) 104 else 260).dp)
+                .clipToBounds()
+                .background(HnessColors.Surface),
         ) {
             LiveMapPreview(vm, Modifier.fillMaxSize(), mini = false)
             if (live.hasFix) {
@@ -145,7 +143,7 @@ fun DriveNavScreen(vm: HnessViewModel) {
                     modifier = Modifier
                         .align(Alignment.TopStart)
                         .padding(10.dp)
-                        .clip(RoundedCornerShape(14.dp))
+                        .clip(RoundedCornerShape(4.dp))
                         .background(HnessColors.Background.copy(alpha = 0.85f))
                         .padding(horizontal = 12.dp, vertical = 6.dp),
                 )
@@ -156,7 +154,7 @@ fun DriveNavScreen(vm: HnessViewModel) {
                     color = HnessColors.TextSecondary,
                     modifier = Modifier
                         .align(Alignment.Center)
-                        .clip(RoundedCornerShape(14.dp))
+                        .clip(RoundedCornerShape(4.dp))
                         .background(HnessColors.Background.copy(alpha = 0.85f))
                         .padding(horizontal = 14.dp, vertical = 8.dp),
                 )
@@ -169,7 +167,7 @@ fun DriveNavScreen(vm: HnessViewModel) {
                 .weight(1f)
                 .fillMaxWidth()
                 .verticalScroll(scrollState)
-                .padding(horizontal = 20.dp),
+                .padding(horizontal = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             if (info != null && !info.voiceOnly) {
@@ -203,39 +201,18 @@ fun DriveNavScreen(vm: HnessViewModel) {
                         color = HnessColors.TextSecondary,
                     )
                 }
-            } else {
-                Spacer(Modifier.height(4.dp))
-                Icon(
-                    painter = painterResource(R.drawable.ic_nav_arrow),
-                    contentDescription = null,
-                    tint = HnessColors.Accent,
-                    modifier = Modifier.size((if (compact) 52 else 72).dp),
-                )
-                Spacer(Modifier.height(if (compact) 4.dp else 8.dp))
+            } else if (info != null) {
                 Text(
-                    text = stringResource(
-                        if (info?.voiceOnly == true) R.string.nav_voice_only else R.string.rs_no_navigation,
-                    ),
+                    text = stringResource(R.string.nav_voice_only),
                     fontSize = if (compact) 22.sp else 26.sp,
-                    fontWeight = FontWeight.Bold,
                     color = HnessColors.TextPrimary,
-                    textAlign = TextAlign.Center,
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = stringResource(R.string.rs_choose_destination),
-                    fontSize = 18.sp,
-                    color = HnessColors.TextSecondary,
                     textAlign = TextAlign.Center,
                 )
             }
 
-            Spacer(Modifier.height(if (compact) 8.dp else 16.dp))
+            if (info != null) Spacer(Modifier.height(if (compact) 8.dp else 16.dp))
             if (info == null) {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
+                Column(modifier = Modifier.fillMaxWidth()) {
                     HnSectionLabel(stringResource(R.string.nav_favorites))
                     places.forEachIndexed { index, place ->
                         HnListRow(
@@ -259,7 +236,7 @@ fun DriveNavScreen(vm: HnessViewModel) {
                     )
                 }
                 Spacer(Modifier.height(if (compact) 8.dp else 14.dp))
-                HnSectionLabel(stringResource(R.string.nav_nearby))
+                HnSectionLabel(stringResource(R.string.nav_nearby), Modifier.fillMaxWidth())
                 Spacer(Modifier.height(4.dp))
                 Row(
                     modifier = Modifier
@@ -288,11 +265,6 @@ fun DriveNavScreen(vm: HnessViewModel) {
         }
 
         Spacer(Modifier.height(if (compact) 6.dp else 10.dp))
-        HnBackTile(
-            onClick = vm::back,
-            modifier = Modifier.padding(horizontal = 20.dp),
-            height = if (compact) 56 else 64,
-        )
         Spacer(Modifier.height(if (compact) 8.dp else 16.dp))
     }
 }

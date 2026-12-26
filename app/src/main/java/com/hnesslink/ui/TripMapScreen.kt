@@ -1,6 +1,7 @@
 package com.hnesslink.ui
 
 import android.content.Context
+import android.graphics.ColorMatrixColorFilter
 import android.graphics.Paint
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.drawable.DrawableCompat
@@ -31,11 +32,11 @@ data class ColoredSegment(
 object TripMapColors {
     const val SLOW_MAX_KMH = 30.0
     const val FAST_MIN_KMH = 60.0
-    const val SLOW_COLOR = 0xFFB98545.toInt()
-    const val MEDIUM_COLOR = 0xFFD2622A.toInt()
-    const val FAST_COLOR = 0xFF7A1F2B.toInt()
+    const val SLOW_COLOR = 0xFF94806A.toInt()
+    const val MEDIUM_COLOR = 0xFFDDA866.toInt()
+    const val FAST_COLOR = 0xFFFFFFFF.toInt()
 
-    /** Under 30 km/h is slow (oak), 30-60 is medium (rust), over 60 is fast (oxblood). */
+    /** Under 30 km/h is slow (dim), 30-60 is medium (caramel), over 60 is fast (white). */
     fun bandForSpeedKmh(speedKmh: Double): SpeedBand = when {
         speedKmh < SLOW_MAX_KMH -> SpeedBand.SLOW
         speedKmh <= FAST_MIN_KMH -> SpeedBand.MEDIUM
@@ -97,6 +98,7 @@ internal fun buildRideMap(context: Context, track: List<TrackPoint>, tripId: Lon
     configureOsmdroid(context)
     val map = MapView(context)
     map.setTileSource(TileSourceFactory.MAPNIK)
+    map.useDarkTiles()
     map.setMultiTouchControls(true)
     map.minZoomLevel = 3.0
     map.maxZoomLevel = 19.0
@@ -133,12 +135,13 @@ internal fun buildRideMap(context: Context, track: List<TrackPoint>, tripId: Lon
     return map
 }
 
-private const val RIDE_ROUTE_COLOR = 0xFF7A1F2B.toInt()
+private const val RIDE_ROUTE_COLOR = 0xFFEBD3AE.toInt()
 
 internal fun buildTripMap(context: Context, trip: Trip): MapView {
     configureOsmdroid(context)
     val map = MapView(context)
     map.setTileSource(TileSourceFactory.MAPNIK)
+    map.useDarkTiles()
     map.setMultiTouchControls(true)
     map.minZoomLevel = 3.0
     map.maxZoomLevel = 19.0
@@ -189,6 +192,13 @@ internal fun buildTripMap(context: Context, trip: Trip): MapView {
         map.invalidate()
     }
     return map
+}
+
+/** Turns the light OpenStreetMap tiles into a dark, slightly warm greyscale map with black roads. */
+internal fun MapView.useDarkTiles() {
+    fun row(tint: Float) = floatArrayOf(-0.48f * tint, -0.94f * tint, -0.18f * tint, 0f, 420f * tint)
+    val matrix = row(1f) + row(0.96f) + row(0.89f) + floatArrayOf(0f, 0f, 0f, 1f, 0f)
+    overlayManager.tilesOverlay.setColorFilter(ColorMatrixColorFilter(matrix))
 }
 
 internal fun tintMarker(context: Context, color: Int): android.graphics.drawable.Drawable? {

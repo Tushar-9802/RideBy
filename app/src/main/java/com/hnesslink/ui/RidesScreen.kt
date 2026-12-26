@@ -35,6 +35,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
@@ -176,10 +177,6 @@ fun RidesScreen(vm: HnessViewModel) {
                     selectedTripId = trip.id
                     detailSel = 0
                 },
-                onDeleteTrip = { trip ->
-                    deleteSel = 0
-                    deleteTarget = trip
-                },
             )
         }
     }
@@ -237,7 +234,7 @@ private fun DialogChoiceRow(
     color: Color,
     onClick: () -> Unit,
 ) {
-    val shape = RoundedCornerShape(10.dp)
+    val shape = RoundedCornerShape(4.dp)
     Text(
         text = label,
         fontSize = 19.sp,
@@ -262,7 +259,6 @@ private fun TripList(
     onExportAllGpx: () -> Unit,
     onExportAllCsv: () -> Unit,
     onOpenTrip: (Trip) -> Unit,
-    onDeleteTrip: (Trip) -> Unit,
 ) {
     val compact = LocalConfiguration.current.screenHeightDp < 480
     Column(modifier = Modifier.fillMaxSize()) {
@@ -313,13 +309,12 @@ private fun TripList(
                     .fillMaxWidth()
                     .weight(1f),
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(
-                    start = 20.dp,
-                    end = 20.dp,
+                    start = 24.dp,
+                    end = 24.dp,
                     top = 6.dp,
                     bottom = 20.dp,
                 ),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
+                            ) {
                 item {
                     HnListRow(
                         title = stringResource(R.string.trip_export_all_gpx),
@@ -339,7 +334,6 @@ private fun TripList(
                         trip = trip,
                         selected = selected == LIST_EXPORT_ROWS + index,
                         onClick = { onOpenTrip(trip) },
-                        onDelete = { onDeleteTrip(trip) },
                     )
                 }
             }
@@ -352,17 +346,13 @@ private fun TripRow(
     trip: Trip,
     selected: Boolean,
     onClick: () -> Unit,
-    onDelete: () -> Unit,
 ) {
-    val shape = RoundedCornerShape(16.dp)
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(shape)
-            .background(tileColor(selected))
-            .selectedBorder(selected, shape)
+            .flatRow(selected)
             .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
+            .padding(vertical = 14.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -374,18 +364,6 @@ private fun TripRow(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            Text(
-                text = stringResource(R.string.trip_delete),
-                fontSize = 15.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = HnessColors.Red,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(HnessColors.SurfaceVariant)
-                    .clickable(onClick = onDelete)
-                    .padding(horizontal = 12.dp, vertical = 7.dp),
-            )
-            Spacer(Modifier.size(8.dp))
             Text(
                 text = Formatters.shortTime(trip.startedAt),
                 fontSize = 16.sp,
@@ -454,15 +432,14 @@ private fun TripDetail(
                 .fillMaxWidth()
                 .weight(1f)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp),
+                .padding(horizontal = 24.dp),
         ) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(if (compact) 150.dp else 220.dp)
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(HnessColors.Surface)
-                    .border(1.dp, HnessColors.Outline, RoundedCornerShape(18.dp)),
+                    .clipToBounds()
+                    .background(HnessColors.Surface),
             ) {
                 if (track.size >= 2) {
                     key(trip.id) {
@@ -486,10 +463,7 @@ private fun TripDetail(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(HnessColors.Surface)
-                    .border(1.dp, HnessColors.Outline, RoundedCornerShape(16.dp))
-                    .padding(horizontal = 12.dp, vertical = 14.dp),
+                    .padding(vertical = 14.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Row(modifier = Modifier.fillMaxWidth()) {
@@ -522,10 +496,7 @@ private fun TripDetail(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(HnessColors.Surface)
-                    .border(1.dp, HnessColors.Outline, RoundedCornerShape(16.dp))
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                    .padding(vertical = 12.dp),
             ) {
                 PlaceLine(
                     label = stringResource(R.string.trip_start_place),
@@ -550,8 +521,7 @@ private fun TripDetail(
 
             Column(
                 modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
+                            ) {
                 HnListRow(
                     title = stringResource(R.string.trip_export),
                     selected = detailSel == 0,
@@ -583,14 +553,12 @@ private fun TripDetail(
 private fun DetailStat(value: String, label: String, modifier: Modifier = Modifier) {
     Column(
         modifier = modifier,
-        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
             text = value,
-            fontSize = 27.sp,
-            fontWeight = FontWeight.Bold,
+            fontSize = 34.sp,
+            lineHeight = 40.sp,
             color = HnessColors.TextPrimary,
-            textAlign = TextAlign.Center,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -598,7 +566,6 @@ private fun DetailStat(value: String, label: String, modifier: Modifier = Modifi
             text = label,
             fontSize = 14.sp,
             color = HnessColors.TextSecondary,
-            textAlign = TextAlign.Center,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )

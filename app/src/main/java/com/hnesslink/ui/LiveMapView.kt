@@ -33,9 +33,9 @@ data class LiveMapUiState(
     val hasFix: Boolean get() = latitude != null && longitude != null
 }
 
-private const val MAP_ROUTE_COLOR = 0xFF7A1F2B.toInt()
-private const val MAP_MARKER_COLOR = 0xFF7A1F2B.toInt()
-private const val MAP_DEST_COLOR = 0xFFFFC857.toInt()
+private const val MAP_ROUTE_COLOR = 0xFFEBD3AE.toInt()
+private const val MAP_MARKER_COLOR = 0xFFEBD3AE.toInt()
+private const val MAP_DEST_COLOR = 0xFFFFFFFF.toInt()
 
 /** Eight-point compass label for a heading in degrees. */
 fun compassLabel(headingDeg: Float): String {
@@ -84,6 +84,7 @@ fun LiveMapPreview(
                 configureOsmdroid(ctx, networkEnabled)
                 val map = (if (mini) PreviewMapView(ctx) else MapView(ctx)).apply {
                 setTileSource(TileSourceFactory.MAPNIK)
+                useDarkTiles()
                 setMultiTouchControls(false)
                 setBuiltInZoomControls(false)
                 minZoomLevel = 4.0

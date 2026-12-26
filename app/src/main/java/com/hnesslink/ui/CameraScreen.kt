@@ -333,7 +333,7 @@ fun CameraScreen(vm: HnessViewModel) {
                     text = if (controller.recording) {
                         "▲ " + stringResource(R.string.cam_zoom_in)
                     } else {
-                        "▲ " + stringResource(R.string.cam_flip) + "\n▲▲" + stringResource(R.string.cam_zoom_in)
+                        "▲ " + stringResource(R.string.cam_flip) + "\n▲▲ " + stringResource(R.string.cam_zoom_in)
                     },
                     onClick = up,
                     modifier = Modifier.weight(1f),
@@ -349,14 +349,15 @@ fun CameraScreen(vm: HnessViewModel) {
                     ),
                     onClick = shutter,
                     modifier = Modifier.weight(1f),
-                    color = if (controller.recording) HnessColors.RedDark else HnessColors.Rust,
+                    color = if (controller.recording) HnessColors.RedDark else HnessColors.Action,
+                    textColor = if (controller.recording) HnessColors.TextPrimary else HnessColors.OnAction,
                 )
                 CameraButton(
                     text = if (controller.recording) {
                         "▼ " + stringResource(R.string.cam_zoom_out)
                     } else {
                         "▼ " + stringResource(if (videoMode) R.string.cam_photo else R.string.cam_video) +
-                            "\n▼▼" + stringResource(R.string.cam_zoom_out)
+                            "\n▼▼ " + stringResource(R.string.cam_zoom_out)
                     },
                     onClick = down,
                     modifier = Modifier.weight(1f),
@@ -376,7 +377,7 @@ private fun CameraPill(text: String, color: Color = HnessColors.Background.copy(
         fontWeight = FontWeight.Bold,
         color = HnessColors.TextPrimary,
         modifier = Modifier
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(4.dp))
             .background(color)
             .padding(horizontal = 18.dp, vertical = 8.dp),
     )
@@ -388,13 +389,14 @@ private fun CameraButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     color: Color = HnessColors.SurfaceVariant,
+    textColor: Color = HnessColors.TextPrimary,
 ) {
     HnActionButton(onClick = onClick, modifier = modifier, containerColor = color, height = 92) {
         Text(
             text = text,
             fontSize = 16.sp,
             fontWeight = FontWeight.Bold,
-            color = HnessColors.OnRust,
+            color = textColor,
             textAlign = TextAlign.Center,
         )
     }

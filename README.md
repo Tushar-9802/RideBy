@@ -85,4 +85,4 @@ RideBy is based on [HnessLink](https://github.com/rvnrootx/hness-link) by **rvnr
 
 ## License
 
-MIT, see [LICENSE](LICENSE). RideBy is not made by or connected to Honda. Honda, H'ness and RoadSync are trademarks of their owner.
+MIT, see [LICENSE](LICENSE). The Victor Mono font is under the [SIL Open Font License](licenses/VictorMono-OFL.txt). RideBy is not made by or connected to Honda. Honda, H'ness and RoadSync are trademarks of their owner.

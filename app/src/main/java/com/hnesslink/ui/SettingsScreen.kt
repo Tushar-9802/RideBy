@@ -3,7 +3,6 @@ package com.hnesslink.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -182,15 +181,13 @@ fun SettingsScreen(vm: HnessViewModel) {
             modifier = Modifier
                 .weight(1f)
                 .verticalScroll(scrollState)
-                .padding(horizontal = 20.dp)
+                .padding(horizontal = 24.dp)
                 .padding(top = if (compact) 4.dp else 8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
+                    ) {
             HnSectionLabel(stringResource(R.string.rs_quick_settings))
             HnListRow(
                 title = stringResource(R.string.settings_nav_app),
                 subtitle = settings.mapApp.label,
-                trailing = stringResource(R.string.rs_change),
                 selected = selectedRow == 0,
                 onClick = { openRow(0) },
             )
@@ -200,14 +197,12 @@ fun SettingsScreen(vm: HnessViewModel) {
             HnListRow(
                 title = stringResource(R.string.rs_active_player),
                 subtitle = musicLabel,
-                trailing = stringResource(R.string.rs_change),
                 selected = selectedRow == 1,
                 onClick = { openRow(1) },
             )
             HnListRow(
                 title = stringResource(R.string.settings_font_size),
                 subtitle = settings.fontSize.label,
-                trailing = stringResource(R.string.rs_change),
                 selected = selectedRow == 2,
                 onClick = { openRow(2) },
             )
@@ -262,11 +257,6 @@ fun SettingsScreen(vm: HnessViewModel) {
         }
 
         Spacer(Modifier.height(8.dp))
-        HnBackTile(
-            onClick = vm::back,
-            modifier = Modifier.padding(horizontal = 20.dp),
-            height = if (compact) 56 else 64,
-        )
         Spacer(Modifier.height(if (compact) 8.dp else 14.dp))
     }
 
@@ -382,7 +372,7 @@ private fun ChoiceDialog(
             Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                 options.forEachIndexed { index, (label, selected) ->
                     val rowSelected = selectedIndex == index
-                    val shape = RoundedCornerShape(10.dp)
+                    val shape = RoundedCornerShape(4.dp)
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()

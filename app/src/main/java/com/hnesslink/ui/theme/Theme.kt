@@ -15,25 +15,28 @@ import androidx.compose.ui.unit.sp
 import com.hnesslink.FontSizeSetting
 
 /**
- * HnessLink dark palette.
+ * RideBy dark palette.
  *
- * One accent colour (Signal Cyan) for icons, selection and primary actions.
+ * Oak for icons and highlights, rust for primary actions and borders, oxblood for selection.
  * Red, green and amber are used only for status and danger actions.
  */
 object HnessColors {
-    val Accent = Color(0xFF53C8FF)
-    val AccentDark = Color(0xFF0B2A3A)
-    val OnAccent = Color(0xFF00131D)
+    val Accent = Color(0xFFD9A766)
+    val AccentDark = Color(0xFF3A1C14)
+    val OnAccent = Color(0xFF24120A)
 
-    val Background = Color(0xFF0B0F14)
-    val BackgroundDeep = Color(0xFF070A0E)
-    val Surface = Color(0xFF161C24)
-    val SurfaceVariant = Color(0xFF222B36)
-    val SelectedSurface = Color(0xFF123447)
-    val Outline = Color(0xFF3A4654)
+    val Rust = Color(0xFFC4532A)
+    val OnRust = Color(0xFFFFF3E4)
 
-    val TextPrimary = Color(0xFFFFFFFF)
-    val TextSecondary = Color(0xFFC7D2DE)
+    val Background = Color(0xFF140C0A)
+    val BackgroundDeep = Color(0xFF0D0706)
+    val Surface = Color(0xFF231613)
+    val SurfaceVariant = Color(0xFF36231C)
+    val SelectedSurface = Color(0xFF4A161C)
+    val Outline = Color(0xFF654737)
+
+    val TextPrimary = Color(0xFFFBF3E8)
+    val TextSecondary = Color(0xFFD8C5B2)
 
     val Red = Color(0xFFFF6B6B)
     val RedDark = Color(0xFFB3261E)
@@ -47,14 +50,14 @@ object HnessColors {
     val Yellow = Warning
     val Purple = Accent
     val Blue = Accent
-    val Orange = Accent
+    val Orange = Rust
 }
 
 private val HnessLinkColors = darkColorScheme(
     primary = HnessColors.Accent,
     onPrimary = HnessColors.OnAccent,
     primaryContainer = HnessColors.AccentDark,
-    onPrimaryContainer = Color(0xFFD6F4FF),
+    onPrimaryContainer = Color(0xFFFBE6CB),
     secondary = HnessColors.TextSecondary,
     onSecondary = HnessColors.Background,
     secondaryContainer = HnessColors.SurfaceVariant,
@@ -70,14 +73,14 @@ private val HnessLinkColors = darkColorScheme(
     surfaceVariant = HnessColors.SurfaceVariant,
     onSurfaceVariant = HnessColors.TextSecondary,
     outline = HnessColors.Outline,
-    outlineVariant = Color(0xFF2A3542),
+    outlineVariant = Color(0xFF4A3329),
     error = HnessColors.Red,
     onError = Color(0xFF1B0505),
     errorContainer = Color(0xFF4A1515),
     onErrorContainer = Color(0xFFFFDAD6),
     surfaceContainer = HnessColors.Surface,
     surfaceContainerHigh = HnessColors.SurfaceVariant,
-    surfaceContainerHighest = Color(0xFF2B3644),
+    surfaceContainerHighest = Color(0xFF432C23),
 )
 
 private fun typography(): Typography {

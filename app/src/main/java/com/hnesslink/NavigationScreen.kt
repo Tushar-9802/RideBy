@@ -59,7 +59,7 @@ object NavigationScreen {
     }
 
     fun ended(): Screen = Screen(
-        header = "HNESSLINK",
+        header = "RIDEBY",
         line1 = "Navigation ended",
         line2 = "",
     )

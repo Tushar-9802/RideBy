@@ -21,3 +21,9 @@ keystore/
 # Local tool files.
 .cloud-attachments/
 .freebuff/
+
+# Private project notes and mockups.
+/CLAUDE.md
+/.claude/
+/docs/handoff/
+/docs/design/

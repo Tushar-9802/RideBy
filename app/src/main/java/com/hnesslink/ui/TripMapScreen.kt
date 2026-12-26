@@ -31,11 +31,11 @@ data class ColoredSegment(
 object TripMapColors {
     const val SLOW_MAX_KMH = 30.0
     const val FAST_MIN_KMH = 60.0
-    const val SLOW_COLOR = 0xFF53C8FF.toInt()
-    const val MEDIUM_COLOR = 0xFFFFC857.toInt()
-    const val FAST_COLOR = 0xFFFF6B6B.toInt()
+    const val SLOW_COLOR = 0xFFB98545.toInt()
+    const val MEDIUM_COLOR = 0xFFD2622A.toInt()
+    const val FAST_COLOR = 0xFF7A1F2B.toInt()
 
-    /** Under 30 km/h is slow (green), 30-60 is medium (yellow), over 60 is fast (red). */
+    /** Under 30 km/h is slow (oak), 30-60 is medium (rust), over 60 is fast (oxblood). */
     fun bandForSpeedKmh(speedKmh: Double): SpeedBand = when {
         speedKmh < SLOW_MAX_KMH -> SpeedBand.SLOW
         speedKmh <= FAST_MIN_KMH -> SpeedBand.MEDIUM
@@ -133,7 +133,7 @@ internal fun buildRideMap(context: Context, track: List<TrackPoint>, tripId: Lon
     return map
 }
 
-private const val RIDE_ROUTE_COLOR = 0xFF53C8FF.toInt()
+private const val RIDE_ROUTE_COLOR = 0xFF7A1F2B.toInt()
 
 internal fun buildTripMap(context: Context, trip: Trip): MapView {
     configureOsmdroid(context)

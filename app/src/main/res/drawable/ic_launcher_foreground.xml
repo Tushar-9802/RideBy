@@ -10,13 +10,13 @@
         android:translateY="20.4">
         <path
             android:fillColor="#00000000"
-            android:strokeColor="#53C8FF"
+            android:strokeColor="#D9A766"
             android:strokeWidth="5.5"
             android:strokeLineCap="round"
             android:strokeLineJoin="round"
             android:pathData="M12,39 L12,29 C12,23 17,20 23,20 C28,20 31,17 33,13" />
         <path
-            android:fillColor="#53C8FF"
+            android:fillColor="#C4532A"
             android:pathData="M40,6 L29,10 L36,17 Z" />
     </group>
 </vector>

@@ -68,7 +68,7 @@ object PlaceResolver {
             connection = (url.openConnection() as HttpURLConnection).apply {
                 connectTimeout = 3_000
                 readTimeout = 3_000
-                setRequestProperty("User-Agent", "HnessLink/1.0 (Android; com.hnesslink)")
+                setRequestProperty("User-Agent", "RideBy/1.0 (Android; com.hnesslink)")
                 setRequestProperty("Accept", "application/json")
             }
             if (connection.responseCode != 200) return null

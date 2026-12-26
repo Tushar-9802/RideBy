@@ -22,18 +22,18 @@ object TripExporter {
 
     fun tripFileName(trip: Trip, format: ExportFormat): String {
         val stamp = SimpleDateFormat("yyyyMMdd-HHmm", Locale.US).format(Date(trip.startedAt))
-        return "hnesslink-trip-${trip.id}-$stamp.${format.extension}"
+        return "rideby-trip-${trip.id}-$stamp.${format.extension}"
     }
 
     fun allFileName(format: ExportFormat, nowMs: Long = System.currentTimeMillis()): String {
         val stamp = SimpleDateFormat("yyyyMMdd-HHmm", Locale.US).format(Date(nowMs))
-        return "hnesslink-trips-$stamp.${format.extension}"
+        return "rideby-trips-$stamp.${format.extension}"
     }
 
     fun buildGpx(trip: Trip, track: List<TrackPoint>): String {
         val out = StringBuilder()
         out.append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n")
-        out.append("<gpx version=\"1.1\" creator=\"HnessLink\" xmlns=\"http://www.topografix.com/GPX/1/1\">\n")
+        out.append("<gpx version=\"1.1\" creator=\"RideBy\" xmlns=\"http://www.topografix.com/GPX/1/1\">\n")
         out.append("  <metadata>\n")
         out.append("    <name>").append(xmlEscape(tripName(trip))).append("</name>\n")
         out.append("    <time>").append(isoTime(trip.startedAt)).append("</time>\n")
@@ -75,9 +75,9 @@ object TripExporter {
     fun buildAllGpx(trips: List<Trip>, tracks: Map<Long, List<TrackPoint>>): String {
         val out = StringBuilder()
         out.append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n")
-        out.append("<gpx version=\"1.1\" creator=\"HnessLink\" xmlns=\"http://www.topografix.com/GPX/1/1\">\n")
+        out.append("<gpx version=\"1.1\" creator=\"RideBy\" xmlns=\"http://www.topografix.com/GPX/1/1\">\n")
         out.append("  <metadata>\n")
-        out.append("    <name>HnessLink trips</name>\n")
+        out.append("    <name>RideBy trips</name>\n")
         out.append("    <time>").append(isoTime(System.currentTimeMillis())).append("</time>\n")
         out.append("  </metadata>\n")
         for (trip in trips) {
@@ -157,7 +157,7 @@ object TripExporter {
 
     fun tripName(trip: Trip): String {
         val date = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(Date(trip.startedAt))
-        return "HnessLink trip $date"
+        return "RideBy trip $date"
     }
 
     fun tripDescription(trip: Trip): String {

@@ -1,9 +1,6 @@
 <resources>
-    <string name="app_name">Hness Link</string>
-    <string name="app_subtitle">Hness Link for CB350 H\'ness</string>
-    <string name="splash_creator">by rvnrootx</string>
-    <string name="settings_creator">Hness Link by rvnrootx</string>
-    <string name="about_creator">Creator: rvnrootx</string>
+    <string name="app_name">RideBy</string>
+    <string name="app_subtitle">RideBy for CB350 H\'ness</string>
 
     <!-- Common -->
     <string name="common_cancel">Cancel</string>
@@ -21,7 +18,7 @@
     <string name="common_no">No</string>
 
     <!-- Connection screen -->
-    <string name="conn_title">Hness Link</string>
+    <string name="conn_title">RideBy</string>
     <string name="conn_scan">Scan for Bike</string>
     <string name="conn_searching">Searching…</string>
     <string name="conn_found">Bike found: %1$s</string>
@@ -235,7 +232,7 @@
     <string name="trip_legend_slow">&lt; 30 km/h</string>
     <string name="trip_legend_medium">30–60 km/h</string>
     <string name="trip_legend_fast">&gt; 60 km/h</string>
-    <string name="trip_share_text">Hness Link ride %1$s\n%2$s mi · %3$s\n%4$s</string>
+    <string name="trip_share_text">RideBy ride %1$s\n%2$s mi · %3$s\n%4$s</string>
 
     <!-- Settings -->
     <string name="settings_title">Settings</string>
@@ -277,7 +274,7 @@
     <string name="settings_off">Off</string>
     <string name="settings_whats_new">What\'s new</string>
     <string name="whats_new_title">What\'s new in 1.0.3</string>
-    <string name="whats_new_body">• New HnessLink look with a large clock and simple cards\n• Auto connect to your saved bike\n• Forget saved bike in Connection\n• Test connection shows signal strength and last data time\n• Keep screen on option for Navigation\n• Delete a ride from Trip History with a confirm step\n• Tap the Menu map preview to open Navigation\n• Battery hint in Settings</string>
+    <string name="whats_new_body">• New look with a large clock and simple cards\n• Auto connect to your saved bike\n• Forget saved bike in Connection\n• Test connection shows signal strength and last data time\n• Keep screen on option for Navigation\n• Delete a ride from Trip History with a confirm step\n• Tap the Menu map preview to open Navigation\n• Battery hint in Settings</string>
     <string name="settings_battery_hint">Battery tip: turn off the live map when you do not need it.</string>
     <string name="settings_card_order">Card order</string>
     <string name="settings_card_up">Move up</string>

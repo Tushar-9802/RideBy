@@ -259,13 +259,6 @@ fun SettingsScreen(vm: HnessViewModel) {
                 color = HnessColors.TextSecondary,
                 modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
             )
-            Text(
-                text = stringResource(R.string.settings_creator),
-                fontSize = 15.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = HnessColors.Accent,
-                modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
-            )
         }
 
         Spacer(Modifier.height(8.dp))
@@ -357,13 +350,6 @@ fun SettingsScreen(vm: HnessViewModel) {
                         text = stringResource(R.string.app_subtitle),
                         fontSize = 16.sp,
                         color = HnessColors.TextSecondary,
-                    )
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        text = stringResource(R.string.about_creator),
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = HnessColors.Accent,
                     )
                 }
             },

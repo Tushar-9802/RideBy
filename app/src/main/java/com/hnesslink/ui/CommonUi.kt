@@ -41,7 +41,7 @@ fun tileColor(selected: Boolean): Color =
 /** Strong accent border for the selected row or card. */
 fun Modifier.selectedBorder(selected: Boolean, shape: Shape): Modifier =
     if (selected) {
-        border(3.dp, HnessColors.Accent, shape)
+        border(3.dp, HnessColors.Rust, shape)
     } else {
         border(1.dp, HnessColors.Outline, shape)
     }
@@ -385,8 +385,8 @@ fun HnButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    containerColor: Color = HnessColors.Accent,
-    contentColor: Color = HnessColors.OnAccent,
+    containerColor: Color = HnessColors.Rust,
+    contentColor: Color = HnessColors.OnRust,
     height: Int = 80,
 ) {
     Box(

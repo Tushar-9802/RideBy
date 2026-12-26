@@ -33,8 +33,8 @@ data class LiveMapUiState(
     val hasFix: Boolean get() = latitude != null && longitude != null
 }
 
-private const val MAP_ROUTE_COLOR = 0xFF53C8FF.toInt()
-private const val MAP_MARKER_COLOR = 0xFF53C8FF.toInt()
+private const val MAP_ROUTE_COLOR = 0xFF7A1F2B.toInt()
+private const val MAP_MARKER_COLOR = 0xFF7A1F2B.toInt()
 private const val MAP_DEST_COLOR = 0xFFFFC857.toInt()
 
 /** Eight-point compass label for a heading in degrees. */

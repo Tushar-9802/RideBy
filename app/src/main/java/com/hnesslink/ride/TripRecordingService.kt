@@ -104,7 +104,7 @@ class TripRecordingService : Service() {
             "Trip recording",
             NotificationManager.IMPORTANCE_LOW,
         ).apply {
-            description = "Shows while HnessLink records a trip."
+            description = "Shows while RideBy records a trip."
             setShowBadge(false)
         }
         getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
@@ -122,7 +122,7 @@ class TripRecordingService : Service() {
         )
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_hness)
-            .setContentTitle("HnessLink trip")
+            .setContentTitle("RideBy trip")
             .setContentText(text)
             .setContentIntent(pendingIntent)
             .setOngoing(true)

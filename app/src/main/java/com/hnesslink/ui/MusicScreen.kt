@@ -158,7 +158,7 @@ fun MusicScreen(vm: HnessViewModel) {
             HnActionButton(
                 onClick = vm::togglePlayPause,
                 modifier = Modifier.weight(1f),
-                containerColor = HnessColors.Accent,
+                containerColor = HnessColors.Rust,
                 height = if (compact) 72 else 92,
             ) {
                 Icon(
@@ -168,7 +168,7 @@ fun MusicScreen(vm: HnessViewModel) {
                     contentDescription = stringResource(
                         if (music.playing) R.string.music_pause else R.string.music_play,
                     ),
-                    tint = HnessColors.OnAccent,
+                    tint = HnessColors.OnRust,
                     modifier = Modifier.size(if (compact) 32.dp else 40.dp),
                 )
             }

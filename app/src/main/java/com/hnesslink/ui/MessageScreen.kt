@@ -227,14 +227,14 @@ fun MessageScreen(vm: HnessViewModel) {
                 HnActionButton(
                     onClick = { openReplyPicker(active?.sender ?: shownSms?.address) },
                     modifier = Modifier.weight(1f),
-                    containerColor = HnessColors.Accent,
+                    containerColor = HnessColors.Rust,
                     height = if (compact) 72 else 92,
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
                             painter = painterResource(R.drawable.ic_reply),
                             contentDescription = null,
-                            tint = HnessColors.OnAccent,
+                            tint = HnessColors.OnRust,
                             modifier = Modifier.size(24.dp),
                         )
                         Spacer(Modifier.width(8.dp))
@@ -242,7 +242,7 @@ fun MessageScreen(vm: HnessViewModel) {
                             text = stringResource(R.string.comm_open_reply),
                             fontSize = 20.sp,
                             fontWeight = FontWeight.Bold,
-                            color = HnessColors.OnAccent,
+                            color = HnessColors.OnRust,
                         )
                     }
                 }

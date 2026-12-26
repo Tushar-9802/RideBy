@@ -1148,7 +1148,7 @@ class BikeBleManager(context: Context) {
             }
             aesKey = exchanged
             prefs.edit().putString(KEY_PREFIX + address, SabProtocol.bytesToHex(aesKey)).apply()
-            log(LogDirection.INFO, "Key exchange complete. AES key saved: ${SabProtocol.bytesToHex(aesKey)}")
+            log(LogDirection.INFO, "Key exchange complete. AES key saved.")
         }
 
         // 3. Key validation.

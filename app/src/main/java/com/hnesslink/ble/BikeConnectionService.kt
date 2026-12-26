@@ -80,7 +80,7 @@ class BikeConnectionService : Service() {
             "Bike connection",
             NotificationManager.IMPORTANCE_LOW,
         ).apply {
-            description = "Keeps the HnessLink Bluetooth link active."
+            description = "Keeps the RideBy Bluetooth link active."
             setShowBadge(false)
         }
         getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
@@ -99,7 +99,7 @@ class BikeConnectionService : Service() {
 
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_hness)
-            .setContentTitle("HnessLink")
+            .setContentTitle("RideBy")
             .setContentText("Bike link active")
             .setContentIntent(pendingIntent)
             .setOngoing(true)

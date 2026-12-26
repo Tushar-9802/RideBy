@@ -88,12 +88,6 @@ private fun HnessSplash() {
                 fontWeight = FontWeight.Bold,
                 color = HnessColors.TextPrimary,
             )
-            Spacer(Modifier.height(4.dp))
-            Text(
-                text = stringResource(R.string.splash_creator),
-                fontSize = 17.sp,
-                color = HnessColors.TextSecondary,
-            )
         }
     }
 }

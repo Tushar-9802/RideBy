@@ -176,8 +176,8 @@ fun ConnectionScreen(vm: HnessViewModel) {
             HnButton(
                 text = stringResource(if (state.isActive) R.string.conn_stop else R.string.conn_scan),
                 onClick = { if (state.isActive) vm.stopSession() else requestScan() },
-                containerColor = if (state.isActive) HnessColors.SurfaceVariant else HnessColors.Accent,
-                contentColor = if (state.isActive) HnessColors.TextPrimary else HnessColors.OnAccent,
+                containerColor = if (state.isActive) HnessColors.SurfaceVariant else HnessColors.Rust,
+                contentColor = if (state.isActive) HnessColors.TextPrimary else HnessColors.OnRust,
                 height = if (compact) 68 else 80,
             )
             Spacer(Modifier.height(if (compact) 12.dp else 16.dp))

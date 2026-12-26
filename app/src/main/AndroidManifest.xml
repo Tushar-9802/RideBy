@@ -131,7 +131,7 @@
 
         <service
             android:name=".nav.GoogleMapsNavigationListener"
-            android:label="HnessLink navigation"
+            android:label="RideBy navigation"
             android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"
             android:exported="true">
             <intent-filter>

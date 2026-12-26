@@ -1,76 +1,88 @@
-# HnessLink
+# RideBy
 
-A phone app for your Honda CB350 H'ness and other HSVCS bikes. It connects to your bike over Bluetooth and replaces Honda RoadSync with a clean, simple look of its own.
+An Android companion app for the Honda CB350 H'ness. It connects to the bike over Bluetooth and lets you use maps, calls, messages, music, volume and the phone camera from the handlebar buttons.
 
-## Screenshots
+<img src="docs/screenshots/connect.png" width="220" alt="RideBy connection screen"> <img src="docs/screenshots/volume.png" width="220" alt="RideBy volume screen">
 
-<table>
-  <tr>
-    <td align="center" width="190">
-      <a href="docs/screenshots/home.png"><img src="docs/screenshots/home.png" width="180" height="400" alt="HnessLink Home screen"></a><br>
-      <b>Home</b>
-    </td>
-    <td align="center" width="190">
-      <a href="docs/screenshots/navigation.png"><img src="docs/screenshots/navigation.png" width="180" height="400" alt="HnessLink Navigation screen"></a><br>
-      <b>Navigation</b>
-    </td>
-    <td align="center" width="190">
-      <a href="docs/screenshots/trips.png"><img src="docs/screenshots/trips.png" width="180" height="400" alt="HnessLink Trip History screen"></a><br>
-      <b>Trip History</b>
-    </td>
-    <td align="center" width="190">
-      <a href="docs/screenshots/settings.png"><img src="docs/screenshots/settings.png" width="180" height="400" alt="HnessLink Settings screen"></a><br>
-      <b>Settings</b>
-    </td>
-  </tr>
-</table>
+## Status
 
-Real phone screenshots will replace these files with the same names.
+Personal project, work in progress. Pairing, buttons and reconnect work on a Galaxy S25 (Android 17) against a simulated bike. RideBy has not been tested on a real bike yet.
 
-## Features
+## Handlebar buttons
 
-- Connect to your bike. After the first pairing, HnessLink connects by itself when the bike powers on.
-- A clear home screen with a large clock and the bike connection state.
-- Google Maps turn guidance on the bike screen.
-- Calls, Messages, Music and Volume control from the bike keys.
-- Trip tracking with start and end places, plus GPX and CSV export.
-- A battery hint to help keep trip recording alive.
+| Screen | Up | Down | Enter | Back |
+|---|---|---|---|---|
+| Home | Previous item | Next item | Open | |
+| Maps | Previous place | Next place | Start, or cancel guidance | Go back |
+| Music | Previous track | Next track | Play or pause | Go back |
+| Volume | Louder | Quieter | | Go back |
+| Camera | Flip camera | Photo or video | Take photo, start or stop video | Go back |
+| Incoming call | | | Answer | Decline |
 
-## Which phones
+Pressing twice quickly does something else:
 
-Android 9 to 14. Tested on Galaxy A12, and works on Realme C11 2021 and LG W30 Pro.
+| Screen | Up twice | Down twice |
+|---|---|---|
+| Camera | Zoom in | Zoom out |
+| Music | Volume up | Volume down |
+| Other screens | Previous song | Next song |
 
-## Download
+On the Volume screen every press changes the volume at once. While the camera records, Up and Down zoom, Enter and Back stay with the camera, and calls wait until you stop.
 
-Get the APK from the [Releases page](https://github.com/rvnrootx/hness-link/releases). Version 1.0.3 is the latest. Older versions 1.0.0 and 1.0.1 stay there for anyone who needs them.
+Photos are saved in `Pictures/RideBy` and videos in `Movies/RideBy`.
 
-## Setup
+## Build
 
-1. Install the APK.
-2. Give Location permission "Allow all the time".
-3. Allow Nearby devices and Notifications.
-4. Turn off battery optimization for HnessLink.
-5. Open the app.
-6. Pair with your bike once. After that, it connects by itself.
+You need JDK 17 or newer and the Android SDK (API 36).
+
+```sh
+git clone https://github.com/Tushar-9802/RideBy.git
+cd RideBy
+./gradlew :app:installDebug
+```
+
+In the app, allow Nearby devices, switch the bike on and tap **Scan for Bike**. After the first pairing it reconnects by itself.
+
+## Try it without a bike
+
+On a Windows PC with Bluetooth and [uv](https://docs.astral.sh/uv/), this makes the PC act as the bike:
+
+```sh
+uv run tools/fake_bike.py
+```
+
+Use the arrow keys for Up and Down, Enter for Enter, and Backspace for Back.
+
+With a debug build and `adb`, you can also send one key without Bluetooth (1 Up, 2 Down, 3 Back, 4 Enter):
+
+```sh
+adb shell am broadcast -n com.hnesslink/.DebugKeyReceiver --ei code 4
+```
+
+## Code map
+
+Everything is under `app/src/main/java/com/hnesslink/`.
+
+| Path | What it does |
+|---|---|
+| `ble/BikeBleManager.kt` | Scan, connect, reconnect |
+| `SabProtocol.kt`, `Protocol.kt` | Bike handshake and message format |
+| `ble/MediaButtonHandler.kt` | Turns button presses into actions |
+| `ui/HnessViewModel.kt` | App state and which screen gets each key |
+| `ui/` | Screens and theme |
+| `nav/` | Reads turns from map app notifications |
+| `ride/` | Trip recording |
+
+Run the tests with `./gradlew :app:testDebugUnitTest`.
 
 ## Privacy
 
-Your trip and user data stay on your phone. There are no accounts, no analytics and no crash reporting.
+No accounts, analytics or crash reporting. Trips stay on the phone. Map tiles, weather and place names come from online services, and the **Network access** switch in Settings turns them off.
 
-The **Network access** switch in Settings turns off all outside network use, including map tiles, weather and place names. When it is off, trips show coordinates.
+## Credits
 
-## Independent project
+RideBy is based on [HnessLink](https://github.com/rvnrootx/hness-link) by **rvnrootx**, who worked out the bike connection and built the original app. Thank you for the inspiration and the working code.
 
-HnessLink is an independent project. It is not made by Honda and has no connection to Honda. Honda RoadSync is a trademark of its owner.
+## License
 
-## Creator and license
-
-Created by **rvnrootx**. License: MIT.
-
-## Build from source
-
-```sh
-git clone https://github.com/rvnrootx/hness-link.git
-```
-Open the folder in Android Studio with JDK 17.
-Or run `./gradlew :app:assembleDebug`.
+MIT, see [LICENSE](LICENSE). RideBy is not made by or connected to Honda. Honda, H'ness and RoadSync are trademarks of their owner.

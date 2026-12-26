@@ -41,7 +41,8 @@ fun HnessLinkRoot(vm: HnessViewModel) {
     val view = LocalView.current
 
     DisposableEffect(route.screen, settings.settings.keepScreenOn) {
-        view.keepScreenOn = settings.settings.keepScreenOn && route.screen == AppScreen.NAVIGATION
+        view.keepScreenOn = route.screen == AppScreen.CAMERA ||
+            (settings.settings.keepScreenOn && route.screen == AppScreen.NAVIGATION)
         onDispose { view.keepScreenOn = false }
     }
 
@@ -85,6 +86,7 @@ fun HnessLinkRoot(vm: HnessViewModel) {
             AppScreen.CALL -> CallScreen(vm)
             AppScreen.MESSAGE -> MessageScreen(vm)
             AppScreen.MUSIC -> MusicScreen(vm)
+            AppScreen.CAMERA -> CameraScreen(vm)
             AppScreen.VOLUME -> VolumeScreen(vm)
             AppScreen.RIDES -> RidesScreen(vm)
             AppScreen.SETTINGS -> SettingsScreen(vm)

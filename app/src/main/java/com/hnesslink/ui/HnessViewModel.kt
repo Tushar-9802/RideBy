@@ -68,6 +68,7 @@ enum class AppScreen(val route: String) {
     CALL("call"),
     MESSAGE("message"),
     MUSIC("music"),
+    CAMERA("camera"),
     VOLUME("volume"),
     RIDES("rides"),
     SETTINGS("settings"),
@@ -175,6 +176,10 @@ class HnessViewModel(private val app: HnessLinkApp) : ViewModel(), BikeKeyHandle
 
     private val _screenKeyEvents = MutableSharedFlow<ScreenKeyEvent>(extraBufferCapacity = 8)
     val screenKeyEvents: SharedFlow<ScreenKeyEvent> = _screenKeyEvents.asSharedFlow()
+
+    /** Camera zoom steps from the bike keys: true = in, false = out. */
+    private val _cameraZoom = MutableSharedFlow<Boolean>(extraBufferCapacity = 8)
+    val cameraZoom: SharedFlow<Boolean> = _cameraZoom.asSharedFlow()
 
     private fun emitScreenKey(event: ScreenKeyEvent) {
         _screenKeyEvents.tryEmit(event)
@@ -304,9 +309,24 @@ class HnessViewModel(private val app: HnessLinkApp) : ViewModel(), BikeKeyHandle
         super.onCleared()
     }
 
+    private var cameraRecording = false
+
+    /** Calls and messages wait while the camera records, then show when it stops. */
+    fun setCameraRecording(recording: Boolean) {
+        if (cameraRecording == recording) return
+        cameraRecording = recording
+        if (recording) return
+        val assist = _main.value.assist
+        when {
+            assist.activeCall != null -> showScreen(Route(AppScreen.CALL))
+            assist.activeMessage != null -> showScreen(Route(AppScreen.MESSAGE))
+        }
+    }
+
     private fun onAssistState(assist: AssistState) {
         val prev = _main.value.assist
         _main.update { it.copy(assist = assist) }
+        if (cameraRecording) return
         val call = assist.activeCall
         if (call != null && prev.activeCall?.key != call.key) {
             showScreen(Route(AppScreen.CALL))
@@ -382,7 +402,17 @@ class HnessViewModel(private val app: HnessLinkApp) : ViewModel(), BikeKeyHandle
     // ---------------------------------------------------------------------
 
     override fun wantsImmediateUpDown(): Boolean =
-        _routes.value.last().screen == AppScreen.VOLUME
+        _routes.value.last().screen.let { it == AppScreen.VOLUME || (it == AppScreen.CAMERA && cameraRecording) }
+
+    override fun onUpDownDouble(code: Int): Boolean {
+        if (_routes.value.last().screen != AppScreen.CAMERA) return false
+        _cameraZoom.tryEmit(code == BikeKeyCode.UP)
+        return true
+    }
+
+    override fun doublePressSkipsTrack(): Boolean = _routes.value.last().screen != AppScreen.MUSIC
+
+    override fun holdsEnterBack(): Boolean = cameraRecording
 
     override fun onKey(code: Int): Boolean {
         val screen = _routes.value.last().screen
@@ -467,7 +497,11 @@ class HnessViewModel(private val app: HnessLinkApp) : ViewModel(), BikeKeyHandle
     }
 
     override fun onUpDownImmediate(code: Int): Boolean {
-        adjustMediaVolume(if (code == BikeKeyCode.UP) 1 else -1)
+        if (_routes.value.last().screen == AppScreen.CAMERA) {
+            _cameraZoom.tryEmit(code == BikeKeyCode.UP)
+        } else {
+            adjustMediaVolume(if (code == BikeKeyCode.UP) 1 else -1)
+        }
         return true
     }
 
@@ -1179,6 +1213,7 @@ class HnessViewModel(private val app: HnessLinkApp) : ViewModel(), BikeKeyHandle
             AppScreen.CALL,
             AppScreen.MESSAGE,
             AppScreen.MUSIC,
+            AppScreen.CAMERA,
             AppScreen.VOLUME,
             AppScreen.RIDES,
             AppScreen.SETTINGS,

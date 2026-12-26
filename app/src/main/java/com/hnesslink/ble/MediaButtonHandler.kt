@@ -13,16 +13,15 @@ import com.hnesslink.HnessLinkApp
  *
  * Raw byte mapping (confirmed on a real CB350 H'ness):
  *   0x01 = Up    (Honda PREVIOUS)  single = previous item / previous track
- *                                   double = media volume UP
+ *                                   double = previous track, zoom in (Camera), volume UP (Music)
  *   0x02 = Down  (Honda NEXT)      single = next item / next track
- *                                   double = media volume DOWN
+ *                                   double = next track, zoom out (Camera), volume DOWN (Music)
  *   0x03 = Back                    reject call / dismiss message / return to menu
  *   0x04 = Enter                   answer call / reply / open tile / play-pause
  *   0x09/0x0A = dash mode buttons  (not UI keys)
  *
- * Up/Down double press is the volume shortcut. A single press waits
- * [TAP_DELAY_MS] so a second press can be detected. On the Volume screen a
- * single press changes the volume immediately.
+ * A single Up/Down press waits [TAP_DELAY_MS] so a second press can be detected.
+ * On the Volume screen and while the camera records, it acts immediately.
  *
  * The UI ViewModel handles screen navigation first through [BikeKeyHandler].
  * Calls and messages take Enter/Back globally before the screen handler.
@@ -82,10 +81,10 @@ object MediaButtonHandler {
         val app = HnessLinkApp.from(context)
         val ui = app.bikeKeyHandler
 
-        // Calls and messages take Enter/Back first, on every screen.
+        // Calls and messages take Enter/Back first, unless the camera is recording.
         if (button == BikeButton.ENTER || button == BikeButton.BACK) {
             flushPendingTap(context, log)
-            if (app.assistant.handleButton(context, code, log)) {
+            if (ui?.holdsEnterBack() != true && app.assistant.handleButton(context, code, log)) {
                 log(LogDirection.INFO, "Button raw=[$rawHex] ($name). Action: call/message handled.")
                 return
             }
@@ -97,7 +96,7 @@ object MediaButtonHandler {
                     val dir = if (button == BikeButton.UP) "UP" else "DOWN"
                     log(
                         LogDirection.INFO,
-                        "Button raw=[$rawHex] ($name). Action: volume $dir (Volume screen).",
+                        "Button raw=[$rawHex] ($name). Action: $dir handled at once by current screen.",
                     )
                     return
                 }
@@ -176,11 +175,20 @@ object MediaButtonHandler {
     ) {
         val app = HnessLinkApp.from(context)
 
-        // Second press of the same switch within TAP_DELAY_MS: volume, not a single action.
+        // Second press of the same switch within TAP_DELAY_MS: screen action, song or volume.
         if (pendingTap != null && pendingCode == code) {
             cancelPendingTap()
             pendingCode = 0
             val isUp = code == BikeButton.UP.code
+            val ui = app.bikeKeyHandler
+            if (ui?.onUpDownDouble(code) == true) {
+                log(LogDirection.INFO, "Button raw=[$rawHex] ($name) double press. Action: handled by current screen.")
+                return
+            }
+            if (ui?.doublePressSkipsTrack() == true) {
+                skipTrack(context, isUp, "raw=[$rawHex] ($name) double press", log)
+                return
+            }
             val adjust = if (isUp) AudioManager.ADJUST_RAISE else AudioManager.ADJUST_LOWER
             log(
                 LogDirection.INFO,
@@ -199,7 +207,7 @@ object MediaButtonHandler {
 
         log(
             LogDirection.INFO,
-            "Button raw=[$rawHex] ($name) pressed. Wait ${TAP_DELAY_MS} ms for a second press (volume).",
+            "Button raw=[$rawHex] ($name) pressed. Wait ${TAP_DELAY_MS} ms for a second press.",
         )
 
         val tap = Runnable {
@@ -213,32 +221,24 @@ object MediaButtonHandler {
                     )
                 } else {
                     val isUp = code == BikeButton.UP.code
-                    val keyCode = if (isUp) KeyEvent.KEYCODE_MEDIA_PREVIOUS else KeyEvent.KEYCODE_MEDIA_NEXT
-                    val actionName = if (isUp) "PREVIOUS_TRACK" else "NEXT_TRACK"
-                    val keyName = if (isUp) "KEYCODE_MEDIA_PREVIOUS" else "KEYCODE_MEDIA_NEXT"
-                    val handled = if (isUp) {
-                        app.mediaControl.skipPrevious()
-                    } else {
-                        app.mediaControl.skipNext()
-                    }
-                    if (handled) {
-                        log(
-                            LogDirection.INFO,
-                            "Button raw=[$pendingRawHex] ($pendingName) single press. Action: $actionName via media session.",
-                        )
-                    } else {
-                        log(
-                            LogDirection.INFO,
-                            "Button raw=[$pendingRawHex] ($pendingName) single press. Action: $actionName ($keyName, no active media session).",
-                        )
-                        dispatchMediaKey(context, keyCode, log)
-                    }
+                    skipTrack(context, isUp, "raw=[$pendingRawHex] ($pendingName) single press", log)
                 }
                 pendingCode = 0
             }
         }
         pendingTap = tap
         handler.postDelayed(tap, TAP_DELAY_MS)
+    }
+
+    private fun skipTrack(context: Context, previous: Boolean, press: String, log: (LogDirection, String) -> Unit) {
+        val media = HnessLinkApp.from(context).mediaControl
+        val action = if (previous) "PREVIOUS_TRACK" else "NEXT_TRACK"
+        if (if (previous) media.skipPrevious() else media.skipNext()) {
+            log(LogDirection.INFO, "Button $press. Action: $action via media session.")
+        } else {
+            log(LogDirection.INFO, "Button $press. Action: $action (media key, no active media session).")
+            dispatchMediaKey(context, if (previous) KeyEvent.KEYCODE_MEDIA_PREVIOUS else KeyEvent.KEYCODE_MEDIA_NEXT, log)
+        }
     }
 
     /** Send a waiting single press now, before handling a different button. */

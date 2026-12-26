@@ -21,12 +21,21 @@ interface BikeKeyHandler {
     /** True when the current screen changes volume directly on a single Up/Down press. */
     fun wantsImmediateUpDown(): Boolean
 
+    /** True while Enter/Back must reach the screen even during a call or message (camera recording). */
+    fun holdsEnterBack(): Boolean
+
     /** Enter or Back. Return true when the screen consumed the key. */
     fun onKey(code: Int): Boolean
 
     /** Single press of Up or Down after the double-press window. Return true when consumed. */
     fun onUpDownSingle(code: Int): Boolean
 
-    /** Up or Down when [wantsImmediateUpDown] is true (Volume screen). */
+    /** Double press of Up or Down. Return true when the screen consumed it. */
+    fun onUpDownDouble(code: Int): Boolean
+
+    /** True when a double press changes the song here; false when it changes the volume. */
+    fun doublePressSkipsTrack(): Boolean
+
+    /** Up or Down when [wantsImmediateUpDown] is true (Volume screen, camera recording). */
     fun onUpDownImmediate(code: Int): Boolean
 }

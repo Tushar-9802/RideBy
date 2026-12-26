@@ -60,6 +60,7 @@ private val HOME_TILES = listOf(
     HomeTile(R.string.home_calls, R.drawable.ic_call, AppScreen.CALL),
     HomeTile(R.string.rs_message, R.drawable.ic_message, AppScreen.MESSAGE),
     HomeTile(R.string.rs_music, R.drawable.ic_music_note, AppScreen.MUSIC),
+    HomeTile(R.string.rs_camera, R.drawable.ic_camera, AppScreen.CAMERA),
     HomeTile(R.string.rs_volume, R.drawable.ic_volume, AppScreen.VOLUME),
     HomeTile(R.string.rs_trip_history, R.drawable.ic_history, AppScreen.RIDES),
     HomeTile(R.string.rs_settings, R.drawable.ic_settings, AppScreen.SETTINGS),

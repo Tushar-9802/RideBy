@@ -108,7 +108,7 @@ fun MenuScreen(vm: HnessViewModel) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(HnessColors.Background)
+            .gridBackground()
             .statusBarsPadding(),
     ) {
         if (state.showDisconnectedBanner) {

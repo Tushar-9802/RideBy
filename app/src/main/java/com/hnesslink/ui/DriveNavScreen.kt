@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -29,13 +28,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -43,20 +39,18 @@ import com.hnesslink.R
 import com.hnesslink.ui.theme.HnessColors
 import java.util.Locale
 
-private fun turnIcon(instruction: String): Int = when (turnTypeFor(instruction)) {
-    TurnType.LEFT -> R.drawable.ic_turn_left
-    TurnType.RIGHT -> R.drawable.ic_turn_right
-    TurnType.UTURN -> R.drawable.ic_turn_uturn
-    TurnType.ROUNDABOUT -> R.drawable.ic_turn_roundabout
-    TurnType.STRAIGHT -> R.drawable.ic_turn_straight
-}
-
-/** Navigation screen: live map, big turn guidance, and a short destination list. */
+/** Navigation screen: turn guidance while a route runs, otherwise the map and destinations. */
 @Composable
 fun DriveNavScreen(vm: HnessViewModel) {
     val state by vm.mainState.collectAsStateWithLifecycle()
-    val live by vm.liveMapState.collectAsStateWithLifecycle()
     val info = state.navigationInfo
+    if (info != null) RidingScreen(vm, info) else DestinationScreen(vm)
+}
+
+@Composable
+private fun DestinationScreen(vm: HnessViewModel) {
+    val state by vm.mainState.collectAsStateWithLifecycle()
+    val live by vm.liveMapState.collectAsStateWithLifecycle()
     val nearby = listOf(
         R.string.nav_search_gas,
         R.string.nav_search_parking,
@@ -86,13 +80,13 @@ fun DriveNavScreen(vm: HnessViewModel) {
 
     val currentOnKey = rememberUpdatedState<(ScreenKeyEvent) -> Unit> { key ->
         when (key) {
-            ScreenKeyEvent.UP -> if (info == null && total > 0) {
+            ScreenKeyEvent.UP -> if (total > 0) {
                 selected = (safeSelected - 1 + total) % total
             }
-            ScreenKeyEvent.DOWN -> if (info == null && total > 0) {
+            ScreenKeyEvent.DOWN -> if (total > 0) {
                 selected = (safeSelected + 1) % total
             }
-            ScreenKeyEvent.ENTER -> if (info == null && total > 0) runAction(safeSelected)
+            ScreenKeyEvent.ENTER -> if (total > 0) runAction(safeSelected)
             ScreenKeyEvent.BACK -> vm.back()
         }
     }
@@ -112,7 +106,7 @@ fun DriveNavScreen(vm: HnessViewModel) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(HnessColors.Background)
+            .gridBackground()
             .statusBarsPadding(),
     ) {
         HnHeader(
@@ -170,98 +164,47 @@ fun DriveNavScreen(vm: HnessViewModel) {
                 .padding(horizontal = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            if (info != null && !info.voiceOnly) {
-                Icon(
-                    painter = painterResource(turnIcon(info.instruction)),
-                    contentDescription = null,
-                    tint = HnessColors.Accent,
-                    modifier = Modifier.size((if (compact) 64 else 96).dp),
-                )
-                Spacer(Modifier.height(if (compact) 4.dp else 10.dp))
-                Text(
-                    text = info.instruction,
-                    fontSize = if (compact) 24.sp else 30.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = HnessColors.TextPrimary,
-                    textAlign = TextAlign.Center,
-                )
-                if (info.distance.isNotBlank()) {
-                    Text(
-                        text = info.distance,
-                        fontSize = if (compact) 20.sp else 24.sp,
-                        color = HnessColors.TextSecondary,
-                        textAlign = TextAlign.Center,
+            Column(modifier = Modifier.fillMaxWidth()) {
+                HnSectionLabel(stringResource(R.string.nav_favorites))
+                places.forEachIndexed { index, place ->
+                    HnListRow(
+                        title = place.name,
+                        subtitle = place.address.ifBlank { null },
+                        selected = safeSelected == index,
+                        onClick = { vm.startNavigationTo(place) },
                     )
                 }
-                if (info.eta.isNotBlank()) {
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        text = stringResource(R.string.nav_eta, info.eta),
-                        fontSize = 18.sp,
-                        color = HnessColors.TextSecondary,
-                    )
-                }
-            } else if (info != null) {
-                Text(
-                    text = stringResource(R.string.nav_voice_only),
-                    fontSize = if (compact) 22.sp else 26.sp,
-                    color = HnessColors.TextPrimary,
-                    textAlign = TextAlign.Center,
+                HnListRow(
+                    title = stringResource(R.string.rs_search_destination),
+                    subtitle = stringResource(R.string.rs_open_map_app),
+                    selected = safeSelected == places.size,
+                    onClick = vm::startNavigationApp,
+                )
+                HnListRow(
+                    title = stringResource(R.string.rs_ask_assistant),
+                    subtitle = stringResource(R.string.rs_assistant),
+                    selected = safeSelected == places.size + 1,
+                    onClick = vm::openGoogleAssistant,
                 )
             }
-
-            if (info != null) Spacer(Modifier.height(if (compact) 8.dp else 16.dp))
-            if (info == null) {
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    HnSectionLabel(stringResource(R.string.nav_favorites))
-                    places.forEachIndexed { index, place ->
-                        HnListRow(
-                            title = place.name,
-                            subtitle = place.address.ifBlank { null },
-                            selected = safeSelected == index,
-                            onClick = { vm.startNavigationTo(place) },
-                        )
-                    }
-                    HnListRow(
-                        title = stringResource(R.string.rs_search_destination),
-                        subtitle = stringResource(R.string.rs_open_map_app),
-                        selected = safeSelected == places.size,
-                        onClick = vm::startNavigationApp,
-                    )
-                    HnListRow(
-                        title = stringResource(R.string.rs_ask_assistant),
-                        subtitle = stringResource(R.string.rs_assistant),
-                        selected = safeSelected == places.size + 1,
-                        onClick = vm::openGoogleAssistant,
+            Spacer(Modifier.height(if (compact) 8.dp else 14.dp))
+            HnSectionLabel(stringResource(R.string.nav_nearby), Modifier.fillMaxWidth())
+            Spacer(Modifier.height(4.dp))
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                nearbyLabels.forEachIndexed { index, label ->
+                    HnChip(
+                        label = label,
+                        selected = safeSelected == places.size + 2 + index,
+                        onClick = { vm.searchNearby(label) },
                     )
                 }
-                Spacer(Modifier.height(if (compact) 8.dp else 14.dp))
-                HnSectionLabel(stringResource(R.string.nav_nearby), Modifier.fillMaxWidth())
-                Spacer(Modifier.height(4.dp))
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    nearbyLabels.forEachIndexed { index, label ->
-                        HnChip(
-                            label = label,
-                            selected = safeSelected == places.size + 2 + index,
-                            onClick = { vm.searchNearby(label) },
-                        )
-                    }
-                }
-                Spacer(Modifier.height(8.dp))
-            } else {
-                HnButton(
-                    text = stringResource(R.string.nav_cancel),
-                    onClick = vm::cancelNavigation,
-                    containerColor = HnessColors.Red,
-                    contentColor = Color(0xFF1B0505),
-                    height = if (compact) 68 else 80,
-                )
             }
+            Spacer(Modifier.height(8.dp))
         }
 
         Spacer(Modifier.height(if (compact) 6.dp else 10.dp))

@@ -3,7 +3,6 @@ package com.hnesslink.ui
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -116,7 +115,7 @@ fun ConnectionScreen(vm: HnessViewModel) {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(HnessColors.Background)
+            .gridBackground()
             .statusBarsPadding(),
         contentAlignment = Alignment.TopCenter,
     ) {
@@ -137,7 +136,7 @@ fun ConnectionScreen(vm: HnessViewModel) {
                 Icon(
                     painter = painterResource(R.drawable.ic_brand_mark),
                     contentDescription = null,
-                    tint = Color.Unspecified,
+                    tint = if (HnessColors.light) HnessColors.TextPrimary else Color.Unspecified,
                     modifier = Modifier.size(if (compact) 40.dp else 64.dp),
                 )
                 Spacer(Modifier.height(if (compact) 8.dp else 14.dp))

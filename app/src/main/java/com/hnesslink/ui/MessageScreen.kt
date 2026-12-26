@@ -145,7 +145,7 @@ fun MessageScreen(vm: HnessViewModel) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(HnessColors.Background)
+            .gridBackground()
             .statusBarsPadding(),
     ) {
         HnHeader(
@@ -280,12 +280,12 @@ fun MessageScreen(vm: HnessViewModel) {
                         Text(
                             text = reply,
                             fontSize = 18.sp,
-                            color = if (index == safeReplyIndex) HnessColors.Accent else HnessColors.TextPrimary,
+                            color = rowTextColor(index == safeReplyIndex),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(4.dp))
                                 .background(
-                                    if (index == safeReplyIndex) HnessColors.SelectedSurface else Color.Transparent,
+                                    if (index == safeReplyIndex) HnessColors.Action else Color.Transparent,
                                 )
                                 .clickable {
                                     vm.sendQuickReply(replyTo.orEmpty(), reply)

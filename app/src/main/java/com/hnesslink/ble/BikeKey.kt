@@ -18,7 +18,7 @@ object BikeKeyCode {
 
 /** UI side of the bike keys. The ViewModel implements this. */
 interface BikeKeyHandler {
-    /** True when the current screen changes volume directly on a single Up/Down press. */
+    /** True when Up/Down act at once, without waiting for a second press. */
     fun wantsImmediateUpDown(): Boolean
 
     /** True while Enter/Back must reach the screen even during a call or message (camera recording). */
@@ -33,9 +33,6 @@ interface BikeKeyHandler {
     /** Double press of Up or Down. Return true when the screen consumed it. */
     fun onUpDownDouble(code: Int): Boolean
 
-    /** True when a double press changes the song here; false when it changes the volume. */
-    fun doublePressSkipsTrack(): Boolean
-
-    /** Up or Down when [wantsImmediateUpDown] is true (Volume screen, camera recording). */
+    /** Up or Down when [wantsImmediateUpDown] is true (every screen except Music and Camera). */
     fun onUpDownImmediate(code: Int): Boolean
 }

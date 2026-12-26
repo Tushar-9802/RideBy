@@ -65,7 +65,11 @@
     <string name="nav_favorites">Favorites</string>
     <string name="nav_recent">Recent</string>
     <string name="nav_nearby">Nearby</string>
-    <string name="nav_cancel">Cancel Navigation</string>
+    <string name="ride_petrol">Petrol pump</string>
+    <string name="ride_in_maps">search in Maps</string>
+    <string name="ride_open_maps">Open Maps</string>
+    <string name="ride_paused">paused</string>
+    <string name="ride_no_turn">Listen to Maps for the turn direction</string>
     <string name="nav_eta">ETA %1$s</string>
     <string name="nav_speed_kmh">%1$s km/h</string>
     <string name="nav_search_gas">Gas</string>
@@ -271,6 +275,8 @@
     <string name="settings_network_off">Off</string>
     <string name="settings_keep_screen_on">Keep screen on</string>
     <string name="settings_keep_screen_on_desc">On while Navigation is open</string>
+    <string name="settings_light_mode">Light mode</string>
+    <string name="settings_light_mode_desc">Dark text on cream</string>
     <string name="settings_off">Off</string>
     <string name="settings_whats_new">What\'s new</string>
     <string name="whats_new_title">What\'s new in 1.0.3</string>

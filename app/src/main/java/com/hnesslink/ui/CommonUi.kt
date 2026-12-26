@@ -27,7 +27,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -39,20 +38,23 @@ import androidx.compose.ui.unit.sp
 import com.hnesslink.R
 import com.hnesslink.ui.theme.HnessColors
 
-/** Flat row: a hairline below, and a caramel bar with a soft fade when selected. The bar sits in the screen margin. */
+/** Flat row: a hairline below, or a solid accent fill out to the screen margin when selected. */
 fun Modifier.flatRow(selected: Boolean): Modifier = drawBehind {
-    val line = 1.dp.toPx()
-    drawRect(HnessColors.Outline, Offset(0f, size.height - line), Size(size.width, line))
     if (selected) {
-        val left = -16.dp.toPx()
-        drawRect(
-            Brush.horizontalGradient(listOf(HnessColors.SelectedSurface, Color.Transparent), startX = left),
-            Offset(left, 0f),
-            Size(size.width - left, size.height),
-        )
-        drawRect(HnessColors.Accent, Offset(left, 0f), Size(4.dp.toPx(), size.height))
+        val margin = 16.dp.toPx()
+        drawRect(HnessColors.Action, Offset(-margin, 0f), Size(size.width + 2 * margin, size.height))
+    } else {
+        val line = 1.dp.toPx()
+        drawRect(HnessColors.Outline, Offset(0f, size.height - line), Size(size.width, line))
     }
 }
+
+fun rowTextColor(selected: Boolean): Color = if (selected) HnessColors.OnAction else HnessColors.TextPrimary
+
+fun rowDetailColor(selected: Boolean): Color =
+    if (selected) HnessColors.OnAction.copy(alpha = 0.8f) else HnessColors.TextSecondary
+
+fun rowWeight(selected: Boolean): FontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
 
 /** Back arrow in the top-left corner of every sub screen. */
 @Composable
@@ -163,11 +165,11 @@ fun HnListRow(
             Text(
                 text = title,
                 fontSize = 19.sp,
-                fontWeight = FontWeight.Medium,
+                fontWeight = rowWeight(selected),
                 color = when {
+                    destructive && selected -> HnessColors.RedOnAction
                     destructive -> HnessColors.Red
-                    selected -> HnessColors.Accent
-                    else -> HnessColors.TextPrimary
+                    else -> rowTextColor(selected)
                 },
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -176,7 +178,7 @@ fun HnListRow(
                 Text(
                     text = subtitle,
                     fontSize = 15.sp,
-                    color = HnessColors.TextSecondary,
+                    color = rowDetailColor(selected),
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -187,7 +189,7 @@ fun HnListRow(
             Text(
                 text = trailing,
                 fontSize = 15.sp,
-                color = HnessColors.TextSecondary,
+                color = rowDetailColor(selected),
                 textAlign = TextAlign.End,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -219,15 +221,15 @@ fun HnToggleRow(
             Text(
                 text = title,
                 fontSize = 19.sp,
-                fontWeight = FontWeight.Medium,
-                color = if (selected) HnessColors.Accent else HnessColors.TextPrimary,
+                fontWeight = rowWeight(selected),
+                color = rowTextColor(selected),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = subtitle,
                 fontSize = 15.sp,
-                color = HnessColors.TextSecondary,
+                color = rowDetailColor(selected),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -237,8 +239,11 @@ fun HnToggleRow(
             checked = checked,
             onCheckedChange = { onToggle() },
             colors = SwitchDefaults.colors(
-                uncheckedThumbColor = HnessColors.TextSecondary,
-                uncheckedBorderColor = HnessColors.TextSecondary,
+                checkedTrackColor = if (selected) HnessColors.OnAction else HnessColors.Accent,
+                checkedThumbColor = if (selected) HnessColors.Action else HnessColors.OnAccent,
+                uncheckedThumbColor = rowDetailColor(selected),
+                uncheckedBorderColor = rowDetailColor(selected),
+                uncheckedTrackColor = Color.Transparent,
             ),
         )
     }
@@ -264,15 +269,15 @@ fun HnMenuRow(
         Text(
             text = label,
             fontSize = 24.sp,
-            fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal,
-            color = if (selected) HnessColors.Accent else HnessColors.TextPrimary,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+            color = rowTextColor(selected),
             maxLines = 1,
         )
         Spacer(Modifier.width(16.dp))
         Text(
             text = detail.orEmpty(),
             fontSize = 14.sp,
-            color = HnessColors.TextSecondary,
+            color = rowDetailColor(selected),
             textAlign = TextAlign.End,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -379,7 +384,7 @@ fun HnChip(
     Box(
         modifier = modifier
             .clip(shape)
-            .background(if (selected) HnessColors.SelectedSurface else Color.Transparent)
+            .background(if (selected) HnessColors.Action else Color.Transparent)
             .border(1.dp, if (selected) HnessColors.Accent else HnessColors.Outline, shape)
             .clickable(onClick = onClick)
             .padding(horizontal = 20.dp, vertical = 14.dp),
@@ -387,7 +392,8 @@ fun HnChip(
         Text(
             text = label,
             fontSize = 17.sp,
-            color = if (selected) HnessColors.Accent else HnessColors.TextPrimary,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+            color = rowTextColor(selected),
         )
     }
 }

@@ -40,9 +40,10 @@ fun HnessLinkRoot(vm: HnessViewModel) {
     val lifecycleOwner = LocalLifecycleOwner.current
     val view = LocalView.current
 
-    DisposableEffect(route.screen, settings.settings.keepScreenOn) {
+    val guiding = main.navigationInfo != null
+    DisposableEffect(route.screen, settings.settings.keepScreenOn, guiding) {
         view.keepScreenOn = route.screen == AppScreen.CAMERA ||
-            (settings.settings.keepScreenOn && route.screen == AppScreen.NAVIGATION)
+            (route.screen == AppScreen.NAVIGATION && (guiding || settings.settings.keepScreenOn))
         onDispose { view.keepScreenOn = false }
     }
 

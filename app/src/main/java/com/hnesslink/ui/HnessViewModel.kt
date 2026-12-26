@@ -11,6 +11,7 @@ import android.media.AudioManager
 import android.net.Uri
 import android.os.Bundle
 import android.os.Looper
+import android.os.SystemClock
 import android.provider.CallLog
 import android.provider.Settings
 import android.provider.Telephony
@@ -42,6 +43,7 @@ import com.hnesslink.nav.NavigationInfo
 import com.hnesslink.ride.ActiveTrip
 import com.hnesslink.ride.TrackPoint
 import com.hnesslink.ride.Trip
+import com.hnesslink.ui.theme.HnessColors
 import com.hnesslink.util.Logger
 import com.hnesslink.weather.WeatherState
 import kotlinx.coroutines.Dispatchers
@@ -73,6 +75,10 @@ enum class AppScreen(val route: String) {
     RIDES("rides"),
     SETTINGS("settings"),
     ASSISTANT("assistant"),
+    ;
+
+    /** Only Music (volume) and Camera (zoom) use a double press, so only they delay a single one. */
+    fun waitsForDoublePress(recording: Boolean): Boolean = this == MUSIC || (this == CAMERA && !recording)
 }
 
 data class Route(val screen: AppScreen, val tripId: Long = 0L)
@@ -401,16 +407,13 @@ class HnessViewModel(private val app: HnessLinkApp) : ViewModel(), BikeKeyHandle
     // Bike keys
     // ---------------------------------------------------------------------
 
-    override fun wantsImmediateUpDown(): Boolean =
-        _routes.value.last().screen.let { it == AppScreen.VOLUME || (it == AppScreen.CAMERA && cameraRecording) }
+    override fun wantsImmediateUpDown(): Boolean = !_routes.value.last().screen.waitsForDoublePress(cameraRecording)
 
     override fun onUpDownDouble(code: Int): Boolean {
         if (_routes.value.last().screen != AppScreen.CAMERA) return false
         _cameraZoom.tryEmit(code == BikeKeyCode.UP)
         return true
     }
-
-    override fun doublePressSkipsTrack(): Boolean = _routes.value.last().screen != AppScreen.MUSIC
 
     override fun holdsEnterBack(): Boolean = cameraRecording
 
@@ -420,15 +423,6 @@ class HnessViewModel(private val app: HnessLinkApp) : ViewModel(), BikeKeyHandle
             BikeKeyCode.ENTER -> when (screen) {
                 AppScreen.MENU -> {
                     openMenuSelection()
-                    true
-                }
-
-                AppScreen.NAVIGATION -> {
-                    if (_main.value.navigationInfo != null) {
-                        cancelNavigation()
-                    } else {
-                        emitScreenKey(ScreenKeyEvent.ENTER)
-                    }
                     true
                 }
 
@@ -497,10 +491,10 @@ class HnessViewModel(private val app: HnessLinkApp) : ViewModel(), BikeKeyHandle
     }
 
     override fun onUpDownImmediate(code: Int): Boolean {
-        if (_routes.value.last().screen == AppScreen.CAMERA) {
-            _cameraZoom.tryEmit(code == BikeKeyCode.UP)
-        } else {
-            adjustMediaVolume(if (code == BikeKeyCode.UP) 1 else -1)
+        when (_routes.value.last().screen) {
+            AppScreen.CAMERA -> _cameraZoom.tryEmit(code == BikeKeyCode.UP)
+            AppScreen.VOLUME -> adjustMediaVolume(if (code == BikeKeyCode.UP) 1 else -1)
+            else -> return onUpDownSingle(code)
         }
         return true
     }
@@ -733,10 +727,11 @@ class HnessViewModel(private val app: HnessLinkApp) : ViewModel(), BikeKeyHandle
         launchMap(Uri.parse("geo:0,0?q=$encoded"), mapPackage())
     }
 
-    fun cancelNavigation() {
-        ble.clearNavigationInfo()
-        _liveMap.update { it.copy(destination = null) }
-        Logger.info("Navigation cancelled from phone.")
+    /** Brings the map app forward without changing its route. */
+    fun openMapApp() {
+        val packageName = mapPackage() ?: "com.google.android.apps.maps"
+        val intent = app.packageManager.getLaunchIntentForPackage(packageName)
+        if (intent == null) startNavigationApp() else app.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 
     // ---------------------------------------------------------------------
@@ -844,7 +839,7 @@ class HnessViewModel(private val app: HnessLinkApp) : ViewModel(), BikeKeyHandle
                     manager.requestLocationUpdates(
                         provider,
                         1_000L,
-                        1f,
+                        0f,
                         liveLocationListener,
                         Looper.getMainLooper(),
                     )
@@ -880,7 +875,6 @@ class HnessViewModel(private val app: HnessLinkApp) : ViewModel(), BikeKeyHandle
         val previous = lastLiveFix
         val time = location.time.takeIf { it > 0L } ?: System.currentTimeMillis()
         var distance = 0f
-        var speedMps = if (location.hasSpeed() && location.speed >= 0f) location.speed else 0f
         var heading = if (location.hasBearing()) location.bearing else _liveMap.value.headingDeg
         if (previous != null) {
             val result = FloatArray(1)
@@ -892,15 +886,13 @@ class HnessViewModel(private val app: HnessLinkApp) : ViewModel(), BikeKeyHandle
                 result,
             )
             distance = result[0]
-            val seconds = ((time - previous.time) / 1000.0).coerceAtLeast(0.0)
-            if (!location.hasSpeed() && seconds > 0.0 && distance < 500f) {
-                speedMps = (distance / seconds).toFloat()
-            }
             if (!location.hasBearing() && distance > 1f) {
                 heading = previous.bearingTo(location)
             }
         }
-        val speedKmh = (speedMps * 3.6f).coerceIn(0f, 300f)
+        // Network fixes carry no speed, and guessing it from their jumps shows movement while parked.
+        val measured = location.hasSpeed() && !initial
+        val speedKmh = if (measured) (location.speed * 3.6f).coerceIn(0f, 300f) else _liveMap.value.speedKmh
         val accuracy = if (location.hasAccuracy()) location.accuracy else 0f
         _liveMap.update { state ->
             val oldTrail = state.trail
@@ -928,6 +920,7 @@ class HnessViewModel(private val app: HnessLinkApp) : ViewModel(), BikeKeyHandle
                 latitude = location.latitude,
                 longitude = location.longitude,
                 speedKmh = speedKmh,
+                speedAtMs = if (measured) SystemClock.elapsedRealtime() else state.speedAtMs,
                 headingDeg = heading,
                 accuracyM = accuracy,
                 timeMs = time,
@@ -1166,6 +1159,11 @@ class HnessViewModel(private val app: HnessLinkApp) : ViewModel(), BikeKeyHandle
     fun setFontSize(size: FontSizeSetting) = app.settings.setFontSize(size)
     fun setNetworkEnabled(enabled: Boolean) = app.settings.setNetworkEnabled(enabled)
     fun setKeepScreenOn(enabled: Boolean) = app.settings.setKeepScreenOn(enabled)
+
+    fun setLightMode(enabled: Boolean) {
+        app.settings.setLightMode(enabled)
+        HnessColors.light = enabled
+    }
 
     fun mediaVolume(): Pair<Int, Int> {
         val manager = app.getSystemService(AudioManager::class.java) ?: return 0 to 0

@@ -1,7 +1,6 @@
 package com.hnesslink.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -43,7 +42,7 @@ import com.hnesslink.ui.theme.HnessColors
 
 private enum class SettingsDialog { MUSIC, MAP, FONT, WHATS_NEW, ABOUT }
 
-private const val SETTINGS_ROW_COUNT = 8
+private const val SETTINGS_ROW_COUNT = 9
 
 /** Settings screen: map app, music app, font, network, screen, bike connection and About. */
 @Composable
@@ -89,12 +88,13 @@ fun SettingsScreen(vm: HnessViewModel) {
             }
             3 -> vm.setNetworkEnabled(!settings.networkEnabled)
             4 -> vm.setKeepScreenOn(!settings.keepScreenOn)
-            5 -> vm.navigate(Route(AppScreen.CONNECTION))
-            6 -> {
+            5 -> vm.setLightMode(!settings.lightMode)
+            6 -> vm.navigate(Route(AppScreen.CONNECTION))
+            7 -> {
                 dialogSel = 0
                 dialog = SettingsDialog.WHATS_NEW
             }
-            7 -> {
+            8 -> {
                 dialogSel = 0
                 dialog = SettingsDialog.ABOUT
             }
@@ -168,7 +168,7 @@ fun SettingsScreen(vm: HnessViewModel) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(HnessColors.Background)
+            .gridBackground()
             .statusBarsPadding(),
     ) {
         HnHeader(
@@ -228,25 +228,34 @@ fun SettingsScreen(vm: HnessViewModel) {
                 onToggle = { openRow(4) },
                 selected = selectedRow == 4,
             )
+            HnToggleRow(
+                title = stringResource(R.string.settings_light_mode),
+                subtitle = stringResource(
+                    if (settings.lightMode) R.string.settings_light_mode_desc else R.string.settings_off,
+                ),
+                checked = settings.lightMode,
+                onToggle = { openRow(5) },
+                selected = selectedRow == 5,
+            )
             HnListRow(
                 title = stringResource(R.string.rs_bike_connection),
                 subtitle = stringResource(
                     if (state.connected) R.string.rs_connected else R.string.rs_not_connected,
                 ),
-                selected = selectedRow == 5,
-                onClick = { openRow(5) },
-            )
-            HnListRow(
-                title = stringResource(R.string.settings_whats_new),
-                subtitle = stringResource(R.string.whats_new_title),
                 selected = selectedRow == 6,
                 onClick = { openRow(6) },
             )
             HnListRow(
-                title = stringResource(R.string.settings_about),
-                subtitle = stringResource(R.string.about_version),
+                title = stringResource(R.string.settings_whats_new),
+                subtitle = stringResource(R.string.whats_new_title),
                 selected = selectedRow == 7,
                 onClick = { openRow(7) },
+            )
+            HnListRow(
+                title = stringResource(R.string.settings_about),
+                subtitle = stringResource(R.string.about_version),
+                selected = selectedRow == 8,
+                onClick = { openRow(8) },
             )
             Text(
                 text = stringResource(R.string.settings_battery_hint),
@@ -378,14 +387,7 @@ private fun ChoiceDialog(
                             .fillMaxWidth()
                             .clip(shape)
                             .background(
-                                if (rowSelected) HnessColors.SelectedSurface else Color.Transparent,
-                            )
-                            .then(
-                                if (rowSelected) {
-                                    Modifier.border(2.dp, HnessColors.Accent, shape)
-                                } else {
-                                    Modifier
-                                },
+                                if (rowSelected) HnessColors.Action else Color.Transparent,
                             )
                             .clickable { onSelect(index) }
                             .padding(horizontal = 12.dp, vertical = 12.dp),
@@ -394,15 +396,19 @@ private fun ChoiceDialog(
                         Text(
                             text = label,
                             fontSize = 18.sp,
-                            fontWeight = if (rowSelected) FontWeight.SemiBold else FontWeight.Normal,
+                            fontWeight = if (rowSelected) FontWeight.Bold else FontWeight.Normal,
                             color = when {
-                                rowSelected || selected -> HnessColors.Accent
-                                else -> HnessColors.TextPrimary
+                                selected && !rowSelected -> HnessColors.Accent
+                                else -> rowTextColor(rowSelected)
                             },
                             modifier = Modifier.weight(1f),
                         )
                         if (selected) {
-                            Text(text = "✓", fontSize = 19.sp, color = HnessColors.Accent)
+                            Text(
+                                text = "✓",
+                                fontSize = 19.sp,
+                                color = if (rowSelected) HnessColors.OnAction else HnessColors.Accent,
+                            )
                         }
                     }
                 }

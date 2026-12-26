@@ -3,11 +3,14 @@ package com.hnesslink.ui
 import android.content.Context
 import android.graphics.ColorMatrixColorFilter
 import android.graphics.Paint
+import androidx.compose.ui.graphics.toArgb
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.drawable.DrawableCompat
 import com.hnesslink.AppSettings
 import com.hnesslink.ride.TrackPoint
 import com.hnesslink.ride.Trip
+import com.hnesslink.ui.theme.HnessColors
+import java.io.File
 import org.osmdroid.config.Configuration
 import org.osmdroid.tileprovider.tilesource.TileSourceFactory
 import org.osmdroid.util.BoundingBox
@@ -15,7 +18,6 @@ import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.Marker
 import org.osmdroid.views.overlay.Polyline
-import java.io.File
 
 enum class SpeedBand { SLOW, MEDIUM, FAST }
 
@@ -98,7 +100,7 @@ internal fun buildRideMap(context: Context, track: List<TrackPoint>, tripId: Lon
     configureOsmdroid(context)
     val map = MapView(context)
     map.setTileSource(TileSourceFactory.MAPNIK)
-    map.useDarkTiles()
+    map.useThemedTiles()
     map.setMultiTouchControls(true)
     map.minZoomLevel = 3.0
     map.maxZoomLevel = 19.0
@@ -109,7 +111,7 @@ internal fun buildRideMap(context: Context, track: List<TrackPoint>, tripId: Lon
 
     val line = Polyline(map)
     line.setPoints(track.map { GeoPoint(it.latitude, it.longitude) })
-    line.outlinePaint.color = RIDE_ROUTE_COLOR
+    line.outlinePaint.color = mapInk(RIDE_ROUTE_COLOR)
     line.outlinePaint.strokeWidth = 10f
     line.outlinePaint.strokeCap = Paint.Cap.ROUND
     line.outlinePaint.strokeJoin = Paint.Join.ROUND
@@ -141,7 +143,7 @@ internal fun buildTripMap(context: Context, trip: Trip): MapView {
     configureOsmdroid(context)
     val map = MapView(context)
     map.setTileSource(TileSourceFactory.MAPNIK)
-    map.useDarkTiles()
+    map.useThemedTiles()
     map.setMultiTouchControls(true)
     map.minZoomLevel = 3.0
     map.maxZoomLevel = 19.0
@@ -159,7 +161,7 @@ internal fun buildTripMap(context: Context, trip: Trip): MapView {
                 GeoPoint(segment.endLat, segment.endLon),
             ),
         )
-        line.outlinePaint.color = segment.colorArgb
+        line.outlinePaint.color = mapInk(segment.colorArgb)
         line.outlinePaint.strokeWidth = 9f
         line.outlinePaint.strokeCap = Paint.Cap.ROUND
         line.outlinePaint.strokeJoin = Paint.Join.ROUND
@@ -194,9 +196,25 @@ internal fun buildTripMap(context: Context, trip: Trip): MapView {
     return map
 }
 
-/** Turns the light OpenStreetMap tiles into a dark, slightly warm greyscale map with black roads. */
-internal fun MapView.useDarkTiles() {
-    fun row(tint: Float) = floatArrayOf(-0.48f * tint, -0.94f * tint, -0.18f * tint, 0f, 420f * tint)
+/** Map line and marker colours are chosen for the dark map; this gives the matching ink for the light one. */
+internal fun mapInk(color: Int): Int = if (!HnessColors.light) {
+    color
+} else {
+    when (color) {
+        TripMapColors.SLOW_COLOR -> 0xFFA8906F.toInt()
+        TripMapColors.MEDIUM_COLOR -> 0xFFA8661A.toInt()
+        TripMapColors.FAST_COLOR -> 0xFF120D07.toInt()
+        else -> HnessColors.Accent.toArgb()
+    }
+}
+
+/** Turns the OpenStreetMap tiles into a warm greyscale map, inverted to dark unless light mode is on. */
+internal fun MapView.useThemedTiles() {
+    fun row(tint: Float) = if (HnessColors.light) {
+        floatArrayOf(0.30f * tint, 0.59f * tint, 0.11f * tint, 0f, 0f)
+    } else {
+        floatArrayOf(-0.48f * tint, -0.94f * tint, -0.18f * tint, 0f, 420f * tint)
+    }
     val matrix = row(1f) + row(0.96f) + row(0.89f) + floatArrayOf(0f, 0f, 0f, 1f, 0f)
     overlayManager.tilesOverlay.setColorFilter(ColorMatrixColorFilter(matrix))
 }
@@ -206,7 +224,7 @@ internal fun tintMarker(context: Context, color: Int): android.graphics.drawable
         ?.mutate()
     if (drawable != null) {
         try {
-            DrawableCompat.setTint(drawable, color)
+            DrawableCompat.setTint(drawable, mapInk(color))
         } catch (_: Exception) {
             // Untinted marker is still visible.
         }

@@ -69,7 +69,7 @@ fun MusicScreen(vm: HnessViewModel) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(HnessColors.Background)
+            .gridBackground()
             .statusBarsPadding(),
     ) {
         HnHeader(
@@ -224,7 +224,7 @@ private fun MusicAppRow(label: String, selected: Boolean, onClick: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(4.dp))
-            .background(if (selected) HnessColors.SelectedSurface else Color.Transparent)
+            .background(if (selected) HnessColors.Action else Color.Transparent)
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -232,12 +232,12 @@ private fun MusicAppRow(label: String, selected: Boolean, onClick: () -> Unit) {
         Text(
             text = label,
             fontSize = 18.sp,
-            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-            color = if (selected) HnessColors.Accent else HnessColors.TextPrimary,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+            color = rowTextColor(selected),
             modifier = Modifier.weight(1f),
         )
         if (selected) {
-            Text(text = "✓", fontSize = 18.sp, color = HnessColors.Accent)
+            Text(text = "✓", fontSize = 18.sp, color = HnessColors.OnAction)
         }
     }
 }

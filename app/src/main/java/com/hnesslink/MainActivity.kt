@@ -8,7 +8,6 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -23,6 +22,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -32,6 +32,7 @@ import androidx.compose.material3.Text
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hnesslink.ui.HnessLinkRoot
 import com.hnesslink.ui.HnessViewModel
+import com.hnesslink.ui.gridBackground
 import com.hnesslink.ui.theme.HnessColors
 import com.hnesslink.ui.theme.HnessLinkTheme
 import kotlinx.coroutines.delay
@@ -44,11 +45,16 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
-            navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
-        )
+        HnessColors.light = (application as HnessLinkApp).settings.state.value.lightMode
         setContent {
+            LaunchedEffect(HnessColors.light) {
+                val bars = if (HnessColors.light) {
+                    SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+                } else {
+                    SystemBarStyle.dark(Color.TRANSPARENT)
+                }
+                enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
+            }
             var showSplash by rememberSaveable { mutableStateOf(true) }
             LaunchedEffect(Unit) {
                 delay(900)
@@ -72,13 +78,14 @@ private fun HnessSplash() {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(HnessColors.Background),
+            .gridBackground(),
         contentAlignment = Alignment.Center,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Image(
                 painter = painterResource(R.drawable.ic_brand_mark),
                 contentDescription = stringResource(R.string.app_name),
+                colorFilter = if (HnessColors.light) ColorFilter.tint(HnessColors.TextPrimary) else null,
                 modifier = Modifier.size(132.dp),
             )
             Spacer(Modifier.height(14.dp))

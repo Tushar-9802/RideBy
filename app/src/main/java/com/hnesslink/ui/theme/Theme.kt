@@ -3,8 +3,12 @@ package com.hnesslink.ui.theme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
@@ -16,58 +20,104 @@ import androidx.compose.ui.unit.sp
 import com.hnesslink.FontSizeSetting
 import com.hnesslink.R
 
+private class Palette(
+    val accent: Color,
+    val accentDark: Color,
+    val onAccent: Color,
+    val action: Color,
+    val onAction: Color,
+    val background: Color,
+    val surface: Color,
+    val surfaceVariant: Color,
+    val outline: Color,
+    val textPrimary: Color,
+    val textSecondary: Color,
+    val red: Color,
+    val redOnAction: Color,
+    val green: Color,
+    val warning: Color,
+)
+
+private val DarkPalette = Palette(
+    accent = Color(0xFFEBD3AE),
+    accentDark = Color(0xFF241C12),
+    onAccent = Color(0xFF120D07),
+    action = Color(0xFFEBD3AE),
+    onAction = Color(0xFF120D07),
+    background = Color(0xFF000000),
+    surface = Color(0xFF0D0D0C),
+    surfaceVariant = Color(0xFF1B1A18),
+    outline = Color(0xFF33302C),
+    textPrimary = Color(0xFFF5F1EA),
+    textSecondary = Color(0xFFADA69C),
+    red = Color(0xFFFF7A70),
+    redOnAction = Color(0xFFB3261E),
+    green = Color(0xFF7FD19B),
+    warning = Color(0xFFE8B96A),
+)
+
+private val LightPalette = Palette(
+    accent = Color(0xFF85561B),
+    accentDark = Color(0xFFE8D7BC),
+    onAccent = Color(0xFFF8F4EC),
+    action = Color(0xFF17120C),
+    onAction = Color(0xFFF3DDB8),
+    background = Color(0xFFF5F1EA),
+    surface = Color(0xFFECE6DB),
+    surfaceVariant = Color(0xFFE0D8CA),
+    outline = Color(0xFFC9C0B1),
+    textPrimary = Color(0xFF120D07),
+    textSecondary = Color(0xFF5C5448),
+    red = Color(0xFFB3261E),
+    redOnAction = Color(0xFFFF7A70),
+    green = Color(0xFF2B7549),
+    warning = Color(0xFF855300),
+)
+
 /**
- * RideBy dark palette.
+ * RideBy colours: black ground with one caramel accent, or the inverse when [light] is on.
  *
- * Black ground, off-white text and one caramel-white accent.
  * Red, green and amber are used only for status and danger actions.
  */
 object HnessColors {
-    val Accent = Color(0xFFEBD3AE)
-    val AccentDark = Color(0xFF241C12)
-    val OnAccent = Color(0xFF120D07)
+    var light by mutableStateOf(false)
+    private val palette get() = if (light) LightPalette else DarkPalette
 
-    val Action = Accent
-    val OnAction = OnAccent
+    val Accent get() = palette.accent
+    val AccentDark get() = palette.accentDark
+    val OnAccent get() = palette.onAccent
+    val Action get() = palette.action
+    val OnAction get() = palette.onAction
+    val Background get() = palette.background
+    val Surface get() = palette.surface
+    val SurfaceVariant get() = palette.surfaceVariant
+    val Outline get() = palette.outline
+    val TextPrimary get() = palette.textPrimary
+    val TextSecondary get() = palette.textSecondary
+    val Red get() = palette.red
+    val RedOnAction get() = palette.redOnAction
+    val Green get() = palette.green
+    val Warning get() = palette.warning
+    val Connected get() = Green
+    val Disconnected get() = Red
 
-    val Background = Color(0xFF000000)
-    val BackgroundDeep = Color(0xFF000000)
-    val Surface = Color(0xFF0D0D0C)
-    val SurfaceVariant = Color(0xFF1B1A18)
-    val SelectedSurface = Color(0xFF241C12)
-    val Outline = Color(0xFF33302C)
-
-    val TextPrimary = Color(0xFFF5F1EA)
-    val TextSecondary = Color(0xFFADA69C)
-
-    val Red = Color(0xFFFF7A70)
+    /** Solid red behind white text, the same in both modes. */
     val RedDark = Color(0xFFB3261E)
-    val Green = Color(0xFF7FD19B)
-    val Warning = Color(0xFFE8B96A)
-    val Connected = Green
-    val Disconnected = Red
-
-    // Names kept as aliases so older code keeps the same single accent.
-    val Mint = Accent
-    val Yellow = Warning
-    val Purple = Accent
-    val Blue = Accent
-    val Orange = Accent
 }
 
-private val HnessLinkColors = darkColorScheme(
+private fun colorScheme() = (if (HnessColors.light) lightColorScheme() else darkColorScheme()).copy(
     primary = HnessColors.Accent,
     onPrimary = HnessColors.OnAccent,
     primaryContainer = HnessColors.AccentDark,
-    onPrimaryContainer = Color(0xFFF5E6CC),
+    onPrimaryContainer = HnessColors.TextPrimary,
     secondary = HnessColors.TextSecondary,
     onSecondary = HnessColors.Background,
     secondaryContainer = HnessColors.SurfaceVariant,
     onSecondaryContainer = HnessColors.TextPrimary,
     tertiary = HnessColors.Warning,
-    onTertiary = Color(0xFF231A00),
-    tertiaryContainer = Color(0xFF3A2E0B),
-    onTertiaryContainer = Color(0xFFFFE7B0),
+    onTertiary = HnessColors.Background,
+    tertiaryContainer = HnessColors.AccentDark,
+    onTertiaryContainer = HnessColors.TextPrimary,
     background = HnessColors.Background,
     onBackground = HnessColors.TextPrimary,
     surface = HnessColors.Surface,
@@ -75,14 +125,14 @@ private val HnessLinkColors = darkColorScheme(
     surfaceVariant = HnessColors.SurfaceVariant,
     onSurfaceVariant = HnessColors.TextSecondary,
     outline = HnessColors.Outline,
-    outlineVariant = Color(0xFF262421),
+    outlineVariant = HnessColors.Outline,
     error = HnessColors.Red,
-    onError = Color(0xFF1B0505),
-    errorContainer = Color(0xFF4A1515),
-    onErrorContainer = Color(0xFFFFDAD6),
+    onError = HnessColors.Background,
+    errorContainer = HnessColors.RedDark,
+    onErrorContainer = Color.White,
     surfaceContainer = HnessColors.Surface,
     surfaceContainerHigh = HnessColors.SurfaceVariant,
-    surfaceContainerHighest = Color(0xFF262421),
+    surfaceContainerHighest = HnessColors.SurfaceVariant,
 )
 
 /** Bundled, so the phone's own font style does not replace it. */
@@ -90,7 +140,7 @@ private val VictorMono = FontFamily(
     Font(R.font.victor_mono_regular, FontWeight.Normal),
     Font(R.font.victor_mono_medium, FontWeight.Medium),
     Font(R.font.victor_mono_medium, FontWeight.SemiBold),
-    Font(R.font.victor_mono_medium, FontWeight.Bold),
+    Font(R.font.victor_mono_bold, FontWeight.Bold),
 )
 
 private fun typography(): Typography {
@@ -137,7 +187,7 @@ fun HnessLinkTheme(
         ),
     ) {
         MaterialTheme(
-            colorScheme = HnessLinkColors,
+            colorScheme = colorScheme(),
             typography = typography(),
             content = content,
         )

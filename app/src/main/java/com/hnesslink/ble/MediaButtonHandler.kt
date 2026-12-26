@@ -13,15 +13,15 @@ import com.hnesslink.HnessLinkApp
  *
  * Raw byte mapping (confirmed on a real CB350 H'ness):
  *   0x01 = Up    (Honda PREVIOUS)  single = previous item / previous track
- *                                   double = previous track, zoom in (Camera), volume UP (Music)
+ *                                   double = zoom in (Camera), volume UP (Music)
  *   0x02 = Down  (Honda NEXT)      single = next item / next track
- *                                   double = next track, zoom out (Camera), volume DOWN (Music)
+ *                                   double = zoom out (Camera), volume DOWN (Music)
  *   0x03 = Back                    reject call / dismiss message / return to menu
  *   0x04 = Enter                   answer call / reply / open tile / play-pause
  *   0x09/0x0A = dash mode buttons  (not UI keys)
  *
- * A single Up/Down press waits [TAP_DELAY_MS] so a second press can be detected.
- * On the Volume screen and while the camera records, it acts immediately.
+ * On Music and Camera a single Up/Down press waits [TAP_DELAY_MS] so a second press can be detected.
+ * Every other screen, and the camera while it records, acts immediately.
  *
  * The UI ViewModel handles screen navigation first through [BikeKeyHandler].
  * Calls and messages take Enter/Back globally before the screen handler.
@@ -92,7 +92,9 @@ object MediaButtonHandler {
 
         when (button) {
             BikeButton.UP, BikeButton.DOWN -> {
-                if (ui != null && ui.wantsImmediateUpDown() && ui.onUpDownImmediate(code)) {
+                val immediate = ui != null && ui.wantsImmediateUpDown()
+                if (immediate) flushPendingTap(context, log)
+                if (immediate && ui?.onUpDownImmediate(code) == true) {
                     val dir = if (button == BikeButton.UP) "UP" else "DOWN"
                     log(
                         LogDirection.INFO,
@@ -175,7 +177,7 @@ object MediaButtonHandler {
     ) {
         val app = HnessLinkApp.from(context)
 
-        // Second press of the same switch within TAP_DELAY_MS: screen action, song or volume.
+        // Second press of the same switch within TAP_DELAY_MS: screen action or volume.
         if (pendingTap != null && pendingCode == code) {
             cancelPendingTap()
             pendingCode = 0
@@ -183,10 +185,6 @@ object MediaButtonHandler {
             val ui = app.bikeKeyHandler
             if (ui?.onUpDownDouble(code) == true) {
                 log(LogDirection.INFO, "Button raw=[$rawHex] ($name) double press. Action: handled by current screen.")
-                return
-            }
-            if (ui?.doublePressSkipsTrack() == true) {
-                skipTrack(context, isUp, "raw=[$rawHex] ($name) double press", log)
                 return
             }
             val adjust = if (isUp) AudioManager.ADJUST_RAISE else AudioManager.ADJUST_LOWER

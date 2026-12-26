@@ -2,7 +2,14 @@
 
 An Android companion app for the Honda CB350 H'ness. It connects to the bike over Bluetooth and lets you use maps, calls, messages, music, volume and the phone camera from the handlebar buttons.
 
-<img src="docs/screenshots/connect.png" width="220" alt="RideBy connection screen"> <img src="docs/screenshots/volume.png" width="220" alt="RideBy volume screen">
+<p>
+  <img src="docs/screenshots/riding.png" width="220" alt="Turn guidance">
+  <img src="docs/screenshots/riding-light.png" width="220" alt="Turn guidance in light mode">
+  <img src="docs/screenshots/volume.png" width="220" alt="Volume in light mode">
+  <img src="docs/screenshots/connect.png" width="220" alt="Connect screen">
+</p>
+
+The route shown is made up. Light mode is in Settings.
 
 ## Status
 
@@ -13,21 +20,21 @@ Personal project, work in progress. Pairing, buttons and reconnect work on a Gal
 | Screen | Up | Down | Enter | Back |
 |---|---|---|---|---|
 | Home | Previous item | Next item | Open | |
-| Maps | Previous place | Next place | Start, or cancel guidance | Go back |
+| Maps | Previous place | Next place | Start | Go back |
+| Maps, during guidance | Previous row | Next row | Music, Calls, Petrol pump or Open Maps | Go back |
 | Music | Previous track | Next track | Play or pause | Go back |
 | Volume | Louder | Quieter | | Go back |
 | Camera | Flip camera | Photo or video | Take photo, start or stop video | Go back |
 | Incoming call | | | Answer | Decline |
 
-Pressing twice quickly does something else:
+Up and Down act at once, except on Camera and Music. Those two wait about half a second for a second press:
 
 | Screen | Up twice | Down twice |
 |---|---|---|
 | Camera | Zoom in | Zoom out |
 | Music | Volume up | Volume down |
-| Other screens | Previous song | Next song |
 
-On the Volume screen every press changes the volume at once. While the camera records, Up and Down zoom, Enter and Back stay with the camera, and calls wait until you stop.
+While the camera records, Up and Down zoom, Enter and Back stay with the camera, and calls wait until you stop.
 
 Photos are saved in `Pictures/RideBy` and videos in `Movies/RideBy`.
 

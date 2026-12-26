@@ -1,7 +1,6 @@
 package com.hnesslink.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -146,7 +145,7 @@ fun RidesScreen(vm: HnessViewModel) {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(HnessColors.Background)
+            .gridBackground()
             .statusBarsPadding(),
     ) {
         if (selectedTrip != null) {
@@ -238,13 +237,12 @@ private fun DialogChoiceRow(
     Text(
         text = label,
         fontSize = 19.sp,
-        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-        color = color,
+        fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+        color = if (selected) HnessColors.OnAction else color,
         modifier = Modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(if (selected) HnessColors.SelectedSurface else Color.Transparent)
-            .then(if (selected) Modifier.border(2.dp, HnessColors.Accent, shape) else Modifier)
+            .background(if (selected) HnessColors.Action else Color.Transparent)
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 12.dp),
     )
@@ -358,8 +356,8 @@ private fun TripRow(
             Text(
                 text = Formatters.longDate(trip.startedAt),
                 fontSize = 18.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = HnessColors.TextPrimary,
+                fontWeight = rowWeight(selected),
+                color = rowTextColor(selected),
                 modifier = Modifier.weight(1f),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -367,7 +365,7 @@ private fun TripRow(
             Text(
                 text = Formatters.shortTime(trip.startedAt),
                 fontSize = 16.sp,
-                color = HnessColors.TextSecondary,
+                color = rowDetailColor(selected),
             )
         }
         Spacer(Modifier.height(4.dp))
@@ -375,7 +373,7 @@ private fun TripRow(
             text = "${placeLabel(trip.startPlace, trip.startLat, trip.startLon)} → " +
                 placeLabel(trip.endPlace, trip.endLat, trip.endLon),
             fontSize = 16.sp,
-            color = HnessColors.TextSecondary,
+            color = rowDetailColor(selected),
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
@@ -389,8 +387,8 @@ private fun TripRow(
                 trip.avgSpeedKmh,
             ),
             fontSize = 17.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = HnessColors.TextPrimary,
+            fontWeight = rowWeight(selected),
+            color = rowTextColor(selected),
         )
         if (trip.endedOnPowerOff) {
             Spacer(Modifier.height(4.dp))
@@ -398,7 +396,7 @@ private fun TripRow(
                 text = stringResource(R.string.trip_ended_power_off),
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Medium,
-                color = HnessColors.Warning,
+                color = if (selected) HnessColors.OnAction else HnessColors.Warning,
             )
         }
     }
@@ -442,7 +440,7 @@ private fun TripDetail(
                     .background(HnessColors.Surface),
             ) {
                 if (track.size >= 2) {
-                    key(trip.id) {
+                    key(trip.id, HnessColors.light) {
                         AndroidView(
                             modifier = Modifier.fillMaxSize(),
                             factory = { buildTripMap(it, trip.copy(track = track)) },

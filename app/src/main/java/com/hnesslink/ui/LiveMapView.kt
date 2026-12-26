@@ -11,6 +11,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.hnesslink.ui.theme.HnessColors
 import org.osmdroid.tileprovider.tilesource.TileSourceFactory
 import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.MapView
@@ -23,6 +24,8 @@ data class LiveMapUiState(
     val latitude: Double? = null,
     val longitude: Double? = null,
     val speedKmh: Float = 0f,
+    /** Elapsed-realtime of the last GPS speed, 0 before the first one. */
+    val speedAtMs: Long = 0L,
     val headingDeg: Float = 0f,
     val accuracyM: Float = 0f,
     val timeMs: Long = 0L,
@@ -44,19 +47,10 @@ fun compassLabel(headingDeg: Float): String {
     return dirs[(norm / 45f).roundToInt() % 8]
 }
 
-/** Real OpenStreetMap view that follows the phone location and draws the ridden trail. */
+/** Keeps GPS running while the caller is on screen and the app is in front. */
 @Composable
-fun LiveMapPreview(
-    vm: HnessViewModel,
-    modifier: Modifier = Modifier,
-    mini: Boolean = true,
-) {
-    val live by vm.liveMapState.collectAsStateWithLifecycle()
-    val settings by vm.settingsState.collectAsStateWithLifecycle()
-    val networkEnabled = settings.settings.networkEnabled
+fun LiveLocationEffect(vm: HnessViewModel) {
     val lifecycleOwner = LocalLifecycleOwner.current
-
-    // Track location only while the map is on screen and the app is in front.
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
@@ -76,15 +70,28 @@ fun LiveMapPreview(
             }
         }
     }
+}
 
-    key(networkEnabled) {
+/** Real OpenStreetMap view that follows the phone location and draws the ridden trail. */
+@Composable
+fun LiveMapPreview(
+    vm: HnessViewModel,
+    modifier: Modifier = Modifier,
+    mini: Boolean = true,
+) {
+    val live by vm.liveMapState.collectAsStateWithLifecycle()
+    val settings by vm.settingsState.collectAsStateWithLifecycle()
+    val networkEnabled = settings.settings.networkEnabled
+    LiveLocationEffect(vm)
+
+    key(networkEnabled, HnessColors.light) {
         AndroidView(
             modifier = modifier.fillMaxSize(),
             factory = { ctx ->
                 configureOsmdroid(ctx, networkEnabled)
                 val map = (if (mini) PreviewMapView(ctx) else MapView(ctx)).apply {
                 setTileSource(TileSourceFactory.MAPNIK)
-                useDarkTiles()
+                useThemedTiles()
                 setMultiTouchControls(false)
                 setBuiltInZoomControls(false)
                 minZoomLevel = 4.0
@@ -135,7 +142,7 @@ private class MapHolder(
         icon = destinationIcon
     }
     val route = Polyline(map).apply {
-        outlinePaint.color = MAP_ROUTE_COLOR
+        outlinePaint.color = mapInk(MAP_ROUTE_COLOR)
         outlinePaint.strokeWidth = if (mini) 8f else 14f
         outlinePaint.strokeCap = android.graphics.Paint.Cap.ROUND
         outlinePaint.strokeJoin = android.graphics.Paint.Join.ROUND

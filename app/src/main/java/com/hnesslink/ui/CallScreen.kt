@@ -3,7 +3,6 @@ package com.hnesslink.ui
 import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -28,7 +27,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -96,7 +94,7 @@ fun CallScreen(vm: HnessViewModel) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(HnessColors.Background)
+            .gridBackground()
             .statusBarsPadding(),
     ) {
         HnHeader(
@@ -135,7 +133,7 @@ fun CallScreen(vm: HnessViewModel) {
                     .padding(horizontal = 24.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                val declineColor = Color(0xFF1B0505)
+                val declineColor = HnessColors.Background
                 HnActionButton(
                     onClick = vm::declineActiveCall,
                     modifier = Modifier.weight(1f),
@@ -158,7 +156,7 @@ fun CallScreen(vm: HnessViewModel) {
                         )
                     }
                 }
-                val answerColor = Color(0xFF04140C)
+                val answerColor = HnessColors.Background
                 HnActionButton(
                     onClick = vm::answerActiveCall,
                     modifier = Modifier.weight(1f),

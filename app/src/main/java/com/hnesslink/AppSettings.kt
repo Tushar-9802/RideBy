@@ -35,6 +35,7 @@ data class AppSettingsState(
     val fontSize: FontSizeSetting = FontSizeSetting.NORMAL,
     val networkEnabled: Boolean = true,
     val keepScreenOn: Boolean = false,
+    val lightMode: Boolean = false,
 )
 
 /** Small app-wide settings store backed by SharedPreferences. */
@@ -49,6 +50,7 @@ class AppSettings(context: Context) {
             fontSize = FontSizeSetting.fromId(prefs.getString(KEY_FONT_SIZE, null)),
             networkEnabled = prefs.getBoolean(KEY_NETWORK_ENABLED, true),
             keepScreenOn = prefs.getBoolean(KEY_KEEP_SCREEN_ON, false),
+            lightMode = prefs.getBoolean(KEY_LIGHT_MODE, false),
         ),
     )
     val state: StateFlow<AppSettingsState> = _state.asStateFlow()
@@ -78,6 +80,11 @@ class AppSettings(context: Context) {
         _state.value = _state.value.copy(keepScreenOn = enabled)
     }
 
+    fun setLightMode(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_LIGHT_MODE, enabled).apply()
+        _state.value = _state.value.copy(lightMode = enabled)
+    }
+
     companion object {
         private const val PREFS_NAME = "hnesslink_settings"
         private const val KEY_MAP_APP = "map_app"
@@ -85,5 +92,6 @@ class AppSettings(context: Context) {
         private const val KEY_FONT_SIZE = "font_size"
         private const val KEY_NETWORK_ENABLED = "network_enabled"
         private const val KEY_KEEP_SCREEN_ON = "keep_screen_on"
+        private const val KEY_LIGHT_MODE = "light_mode"
     }
 }

@@ -293,14 +293,14 @@ fun CameraScreen(vm: HnessViewModel) {
     LaunchedEffect(Unit) { vm.screenKeyEvents.collect { onKey(it) } }
     LaunchedEffect(Unit) { vm.cameraZoom.collect { controller.zoomStep(it) } }
 
-    Box(modifier = Modifier.fillMaxSize().background(HnessColors.BackgroundDeep)) {
+    Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
         if (allowed) {
             AndroidView(factory = { previewView }, modifier = Modifier.fillMaxSize())
         } else {
             Text(
                 text = stringResource(R.string.cam_permission),
                 fontSize = 20.sp,
-                color = HnessColors.TextPrimary,
+                color = Color.White,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.align(Alignment.Center).padding(32.dp),
             )
@@ -313,7 +313,7 @@ fun CameraScreen(vm: HnessViewModel) {
         ) {
             if (controller.recording) {
                 val time = String.format(Locale.US, "● %02d:%02d", controller.recordedSeconds / 60, controller.recordedSeconds % 60)
-                CameraPill(time, HnessColors.RedDark)
+                CameraPill(time, HnessColors.RedDark, Color.White)
             } else {
                 CameraPill(stringResource(if (videoMode) R.string.cam_video else R.string.cam_photo))
             }
@@ -350,7 +350,7 @@ fun CameraScreen(vm: HnessViewModel) {
                     onClick = shutter,
                     modifier = Modifier.weight(1f),
                     color = if (controller.recording) HnessColors.RedDark else HnessColors.Action,
-                    textColor = if (controller.recording) HnessColors.TextPrimary else HnessColors.OnAction,
+                    textColor = if (controller.recording) Color.White else HnessColors.OnAction,
                 )
                 CameraButton(
                     text = if (controller.recording) {
@@ -370,12 +370,16 @@ fun CameraScreen(vm: HnessViewModel) {
 }
 
 @Composable
-private fun CameraPill(text: String, color: Color = HnessColors.Background.copy(alpha = 0.85f)) {
+private fun CameraPill(
+    text: String,
+    color: Color = HnessColors.Background.copy(alpha = 0.85f),
+    textColor: Color = HnessColors.TextPrimary,
+) {
     Text(
         text = text,
         fontSize = 22.sp,
         fontWeight = FontWeight.Bold,
-        color = HnessColors.TextPrimary,
+        color = textColor,
         modifier = Modifier
             .clip(RoundedCornerShape(4.dp))
             .background(color)

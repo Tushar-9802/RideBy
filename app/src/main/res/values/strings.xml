@@ -275,6 +275,15 @@
     <string name="settings_network_off">Off</string>
     <string name="settings_keep_screen_on">Keep screen on</string>
     <string name="settings_keep_screen_on_desc">On while Navigation is open</string>
+    <string name="samsung_camera_service">RideBy camera buttons</string>
+    <string name="samsung_camera_service_desc">Lets the handlebar buttons take photos, switch to video, flip the lens and leave Samsung\'s camera. RideBy does not read or press anything in other apps.</string>
+    <string name="settings_samsung_camera">Samsung camera</string>
+    <string name="settings_samsung_camera_on">Enter shoots, Back returns here</string>
+    <string name="settings_samsung_camera_access">Needs Accessibility access</string>
+    <string name="settings_speak_menu">Speak menu</string>
+    <string name="settings_speak_menu_on">Says each menu option</string>
+    <string name="home_use_light">Switch to light mode</string>
+    <string name="home_use_dark">Switch to dark mode</string>
     <string name="settings_light_mode">Light mode</string>
     <string name="settings_light_mode_desc">Dark text on cream</string>
     <string name="settings_off">Off</string>

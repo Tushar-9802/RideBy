@@ -36,6 +36,8 @@ data class AppSettingsState(
     val networkEnabled: Boolean = true,
     val keepScreenOn: Boolean = false,
     val lightMode: Boolean = false,
+    val samsungCamera: Boolean = false,
+    val speakMenu: Boolean = true,
 )
 
 /** Small app-wide settings store backed by SharedPreferences. */
@@ -51,6 +53,8 @@ class AppSettings(context: Context) {
             networkEnabled = prefs.getBoolean(KEY_NETWORK_ENABLED, true),
             keepScreenOn = prefs.getBoolean(KEY_KEEP_SCREEN_ON, false),
             lightMode = prefs.getBoolean(KEY_LIGHT_MODE, false),
+            samsungCamera = prefs.getBoolean(KEY_SAMSUNG_CAMERA, false),
+            speakMenu = prefs.getBoolean(KEY_SPEAK_MENU, true),
         ),
     )
     val state: StateFlow<AppSettingsState> = _state.asStateFlow()
@@ -85,6 +89,16 @@ class AppSettings(context: Context) {
         _state.value = _state.value.copy(lightMode = enabled)
     }
 
+    fun setSamsungCamera(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_SAMSUNG_CAMERA, enabled).apply()
+        _state.value = _state.value.copy(samsungCamera = enabled)
+    }
+
+    fun setSpeakMenu(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_SPEAK_MENU, enabled).apply()
+        _state.value = _state.value.copy(speakMenu = enabled)
+    }
+
     companion object {
         private const val PREFS_NAME = "hnesslink_settings"
         private const val KEY_MAP_APP = "map_app"
@@ -93,5 +107,7 @@ class AppSettings(context: Context) {
         private const val KEY_NETWORK_ENABLED = "network_enabled"
         private const val KEY_KEEP_SCREEN_ON = "keep_screen_on"
         private const val KEY_LIGHT_MODE = "light_mode"
+        private const val KEY_SAMSUNG_CAMERA = "samsung_camera"
+        private const val KEY_SPEAK_MENU = "speak_menu"
     }
 }

@@ -154,6 +154,7 @@ object Protocol {
 
     const val SCAN_TIMEOUT_MS = 12_000L
     const val RECONNECT_SCAN_TIMEOUT_MS = 8_000L
+    const val LINKED_BIKE_POLL_MS = 1_000L
     const val CONNECT_TIMEOUT_MS = 10_000L
     const val GATT_OPERATION_TIMEOUT_MS = 8_000L
 

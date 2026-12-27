@@ -120,14 +120,25 @@ private class CameraController(private val context: Context, private val onRecor
             val preview = Preview.Builder().build().apply { surfaceProvider = view.surfaceProvider }
             val selector = if (front) CameraSelector.DEFAULT_FRONT_CAMERA else CameraSelector.DEFAULT_BACK_CAMERA
             if (videoMode) {
-                val quality = QualitySelector.from(Quality.FHD, FallbackStrategy.lowerQualityOrHigherThan(Quality.FHD))
-                val capture = VideoCapture.withOutput(Recorder.Builder().setQualitySelector(quality).build())
+                val info = cameras.getCameraInfo(selector)
+                val quality = QualitySelector.fromOrderedList(
+                    listOf(Quality.UHD, Quality.FHD),
+                    FallbackStrategy.lowerQualityOrHigherThan(Quality.FHD),
+                )
+                val steady = Recorder.getVideoCapabilities(info).isStabilizationSupported
+                val capture = VideoCapture.Builder(Recorder.Builder().setQualitySelector(quality).build())
+                    .setVideoStabilizationEnabled(steady)
+                    .build()
                 camera = cameras.bindToLifecycle(owner, selector, preview, capture)
                 video = capture
+                Logger.info("Video stabilised=$steady.")
             } else {
-                val capture = ImageCapture.Builder().build()
+                val capture = ImageCapture.Builder()
+                    .setCaptureMode(ImageCapture.CAPTURE_MODE_MAXIMIZE_QUALITY)
+                    .build()
                 camera = cameras.bindToLifecycle(owner, selector, preview, capture)
                 photo = capture
+                Logger.info("Photo ${capture.resolutionInfo?.resolution}.")
             }
         } catch (e: CancellationException) {
             throw e

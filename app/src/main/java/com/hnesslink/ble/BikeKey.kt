@@ -8,6 +8,8 @@ package com.hnesslink.ble
  *   0x02 = Down  (Honda function NEXT)
  *   0x03 = Back
  *   0x04 = Enter / Select
+ *   0x09 = long press left, buttons now control the phone (RoadSync MODE_SAB)
+ *   0x0A = buttons back to the bike's own display (RoadSync MODE_HU)
  */
 object BikeKeyCode {
     const val UP = 0x01
@@ -32,6 +34,9 @@ interface BikeKeyHandler {
 
     /** Double press of Up or Down. Return true when the screen consumed it. */
     fun onUpDownDouble(code: Int): Boolean
+
+    /** Long press left: the bike switched its buttons to the phone (0x09). */
+    fun onPhoneMode()
 
     /** Up or Down when [wantsImmediateUpDown] is true (every screen except Music and Camera). */
     fun onUpDownImmediate(code: Int): Boolean

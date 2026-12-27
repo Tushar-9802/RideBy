@@ -38,11 +38,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hnesslink.FontSizeSetting
 import com.hnesslink.MapApp
 import com.hnesslink.R
+import com.hnesslink.ble.SamsungCameraService
 import com.hnesslink.ui.theme.HnessColors
 
 private enum class SettingsDialog { MUSIC, MAP, FONT, WHATS_NEW, ABOUT }
 
-private const val SETTINGS_ROW_COUNT = 9
+private const val SETTINGS_ROW_COUNT = 11
 
 /** Settings screen: map app, music app, font, network, screen, bike connection and About. */
 @Composable
@@ -89,12 +90,14 @@ fun SettingsScreen(vm: HnessViewModel) {
             3 -> vm.setNetworkEnabled(!settings.networkEnabled)
             4 -> vm.setKeepScreenOn(!settings.keepScreenOn)
             5 -> vm.setLightMode(!settings.lightMode)
-            6 -> vm.navigate(Route(AppScreen.CONNECTION))
-            7 -> {
+            6 -> vm.setSamsungCamera(!settings.samsungCamera)
+            7 -> vm.setSpeakMenu(!settings.speakMenu)
+            8 -> vm.navigate(Route(AppScreen.CONNECTION))
+            9 -> {
                 dialogSel = 0
                 dialog = SettingsDialog.WHATS_NEW
             }
-            8 -> {
+            10 -> {
                 dialogSel = 0
                 dialog = SettingsDialog.ABOUT
             }
@@ -237,25 +240,47 @@ fun SettingsScreen(vm: HnessViewModel) {
                 onToggle = { openRow(5) },
                 selected = selectedRow == 5,
             )
+            HnToggleRow(
+                title = stringResource(R.string.settings_samsung_camera),
+                subtitle = stringResource(
+                    when {
+                        !settings.samsungCamera -> R.string.settings_off
+                        SamsungCameraService.isOn -> R.string.settings_samsung_camera_on
+                        else -> R.string.settings_samsung_camera_access
+                    },
+                ),
+                checked = settings.samsungCamera,
+                onToggle = { openRow(6) },
+                selected = selectedRow == 6,
+            )
+            HnToggleRow(
+                title = stringResource(R.string.settings_speak_menu),
+                subtitle = stringResource(
+                    if (settings.speakMenu) R.string.settings_speak_menu_on else R.string.settings_off,
+                ),
+                checked = settings.speakMenu,
+                onToggle = { openRow(7) },
+                selected = selectedRow == 7,
+            )
             HnListRow(
                 title = stringResource(R.string.rs_bike_connection),
                 subtitle = stringResource(
                     if (state.connected) R.string.rs_connected else R.string.rs_not_connected,
                 ),
-                selected = selectedRow == 6,
-                onClick = { openRow(6) },
+                selected = selectedRow == 8,
+                onClick = { openRow(8) },
             )
             HnListRow(
                 title = stringResource(R.string.settings_whats_new),
                 subtitle = stringResource(R.string.whats_new_title),
-                selected = selectedRow == 7,
-                onClick = { openRow(7) },
+                selected = selectedRow == 9,
+                onClick = { openRow(9) },
             )
             HnListRow(
                 title = stringResource(R.string.settings_about),
                 subtitle = stringResource(R.string.about_version),
-                selected = selectedRow == 8,
-                onClick = { openRow(8) },
+                selected = selectedRow == 10,
+                onClick = { openRow(10) },
             )
             Text(
                 text = stringResource(R.string.settings_battery_hint),

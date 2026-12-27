@@ -20,6 +20,6 @@ class DebugKeyReceiver : BroadcastReceiver() {
             HnessLinkApp.from(context).bikeBleManager.updateNavigationInfo(info)
         }
         val code = intent.getIntExtra("code", 0)
-        if (code in 1..4) MediaButtonHandler.handleButtonEvent(context, Logger::log, byteArrayOf(code.toByte()))
+        if (code in 1..10) MediaButtonHandler.handleButtonEvent(context, Logger::log, byteArrayOf(code.toByte()))
     }
 }

@@ -65,8 +65,9 @@ class BikeBleManager(context: Context) {
     private val appContext: Context = context.applicationContext
     private val mainHandler = Handler(Looper.getMainLooper())
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-    private val bluetoothAdapter: BluetoothAdapter? =
-        (appContext.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager)?.adapter
+    private val bluetoothManager =
+        appContext.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager
+    private val bluetoothAdapter: BluetoothAdapter? = bluetoothManager?.adapter
 
     private val prefs = appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
     private val _state = MutableStateFlow(
@@ -116,6 +117,7 @@ class BikeBleManager(context: Context) {
     private val navigationSendRunnable = Runnable { maybeSendNavigationScreen(force = false) }
 
     private val scanTimeoutRunnable = Runnable { onScanTimeout() }
+    private val linkedBikeRunnable = Runnable { checkLinkedBike() }
     private val connectTimeoutRunnable = Runnable { onConnectTimeout() }
     private val gattOperationTimeoutRunnable = Runnable { onGattOperationTimeout() }
 
@@ -578,6 +580,7 @@ class BikeBleManager(context: Context) {
             }
             mainHandler.postDelayed(scanTimeoutRunnable, timeout)
             log(LogDirection.INFO, "BLE scan running (window ${DebugFormat.delay(timeout)}).")
+            mainHandler.post(linkedBikeRunnable)
             true
         } catch (e: SecurityException) {
             activeScanCallback = null
@@ -588,6 +591,31 @@ class BikeBleManager(context: Context) {
             log(LogDirection.ERROR, "BLE scan failed to start (${e.message}).")
             false
         }
+    }
+
+    /** The bike stops advertising once Android or RoadSync holds the link, so a scan alone never finds it. */
+    private fun linkedBike(): BluetoothDevice? = try {
+        val savedAddress = prefs.getString(KEY_SAVED_BIKE_ADDRESS, null)
+        bluetoothManager?.getConnectedDevices(BluetoothProfile.GATT)?.firstOrNull {
+            it.address == savedAddress || it.name?.startsWith(Protocol.ADVERTISED_NAME_PREFIX) == true
+        }
+    } catch (_: SecurityException) {
+        null
+    }
+
+    private fun checkLinkedBike() {
+        if (activeScanCallback == null) return
+        val device = linkedBike()
+        if (device == null) {
+            mainHandler.postDelayed(linkedBikeRunnable, Protocol.LINKED_BIKE_POLL_MS)
+            return
+        }
+        stopScanInternal()
+        mainHandler.removeCallbacks(scanTimeoutRunnable)
+        val name = device.name?.let(::cleanName)?.takeIf { it.isNotBlank() } ?: "Honda bike"
+        log(LogDirection.INFO, "Bike is already linked to this phone. Using that link.")
+        _state.update { it.copy(deviceName = name, deviceAddress = device.address) }
+        connectToDevice(device, name)
     }
 
     private fun handleScanResult(callback: ScanCallback, result: ScanResult) {
@@ -1678,6 +1706,7 @@ class BikeBleManager(context: Context) {
     }
 
     private fun stopScanInternal() {
+        mainHandler.removeCallbacks(linkedBikeRunnable)
         val callback = activeScanCallback ?: return
         activeScanCallback = null
         try {

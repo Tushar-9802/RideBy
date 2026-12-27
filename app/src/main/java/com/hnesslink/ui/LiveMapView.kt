@@ -134,7 +134,7 @@ private class MapHolder(
     mini: Boolean,
 ) {
     val marker = Marker(map).apply {
-        setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
+        setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
         icon = markerIcon
     }
     val destinationMarker = Marker(map).apply {

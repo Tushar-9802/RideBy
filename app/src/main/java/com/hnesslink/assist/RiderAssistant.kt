@@ -89,6 +89,8 @@ class RiderAssistant(context: Context) {
         val whatsapp = sbn.packageName == WHATSAPP_PACKAGE
         val sms = !whatsapp && sbn.packageName == defaultSmsPackage(context)
         if (!whatsapp && !sms) return false
+        // Android replays old unread messages when the listener starts; those must not take the Enter key.
+        if (System.currentTimeMillis() - sbn.postTime > MESSAGE_FRESH_MS) return true
 
         val sender = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()?.trim()
             ?.takeIf { it.isNotEmpty() } ?: return true
@@ -262,6 +264,7 @@ class RiderAssistant(context: Context) {
 
     companion object {
         private const val WHATSAPP_PACKAGE = "com.whatsapp"
+        private const val MESSAGE_FRESH_MS = 60_000L
         private const val BUTTON_BACK = 0x03
         private const val BUTTON_SELECT = 0x04
     }

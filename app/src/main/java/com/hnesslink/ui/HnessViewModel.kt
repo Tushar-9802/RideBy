@@ -30,6 +30,7 @@ import com.hnesslink.R
 import com.hnesslink.assist.AssistState
 import com.hnesslink.ble.BikeKeyCode
 import com.hnesslink.ble.BikeKeyHandler
+import com.hnesslink.ble.SamsungCameraService
 import com.hnesslink.ble.ConnectionPhase
 import com.hnesslink.data.FavoriteContact
 import com.hnesslink.data.FavoritePlace
@@ -40,6 +41,9 @@ import com.hnesslink.export.TripExporter
 import com.hnesslink.media.MediaControlState
 import com.hnesslink.model.Weather
 import com.hnesslink.nav.NavigationInfo
+import com.hnesslink.media.MenuSpeaker
+import com.hnesslink.ride.FixFilter
+import com.hnesslink.ride.GpsFix
 import com.hnesslink.ride.ActiveTrip
 import com.hnesslink.ride.TrackPoint
 import com.hnesslink.ride.Trip
@@ -157,6 +161,11 @@ enum class ScreenKeyEvent { UP, DOWN, ENTER, BACK }
  * One ViewModel for the whole app. It also receives the bike keys through
  * [BikeKeyHandler] so Up/Down/Enter/Back work on every screen.
  */
+/** Older GPS than this counts as lost, so a Wi-Fi fix may move the marker. */
+private const val GPS_STALE_MS = 15_000L
+private const val BACK_KEY_WINDOW_MS = 500L
+private const val CONNECT_SETTLE_MS = 5_000L
+
 class HnessViewModel(private val app: HnessLinkApp) : ViewModel(), BikeKeyHandler {
 
     private val ble = app.bikeBleManager
@@ -166,10 +175,10 @@ class HnessViewModel(private val app: HnessLinkApp) : ViewModel(), BikeKeyHandle
     // ---------------------------------------------------------------------
 
     private val _routes = MutableStateFlow(
-        if (ble.state.value.phase == ConnectionPhase.Connected) {
+        if (com.hnesslink.ble.BlePermissions.hasBle(app)) {
             listOf(Route(AppScreen.MENU))
         } else {
-            listOf(Route(AppScreen.CONNECTION))
+            listOf(Route(AppScreen.MENU), Route(AppScreen.CONNECTION))
         },
     )
     val routes: StateFlow<List<Route>> = _routes.asStateFlow()
@@ -191,12 +200,32 @@ class HnessViewModel(private val app: HnessLinkApp) : ViewModel(), BikeKeyHandle
         _screenKeyEvents.tryEmit(event)
     }
 
+    /** True from opening Samsung's camera until RideBy is in front again. */
+    private var samsungCameraOpen = false
+
     fun navigate(route: Route) {
+        if (route.screen == AppScreen.CAMERA && app.settings.state.value.samsungCamera &&
+            SamsungCameraService.isOn && SamsungCameraService.open(app)
+        ) {
+            samsungCameraOpen = true
+            return
+        }
         _routes.update { it + route }
     }
 
     fun back() {
         _routes.update { list -> if (list.size > 1) list.dropLast(1) else list }
+        // Speak only for the handlebar Back key, not for touch or a call ending.
+        if (SystemClock.elapsedRealtime() - backKeyAtMs < BACK_KEY_WINDOW_MS) speakMenuOption()
+    }
+
+    private val speaker = MenuSpeaker(app)
+    private var backKeyAtMs = -BACK_KEY_WINDOW_MS
+    private var connectedAtMs = -CONNECT_SETTLE_MS
+
+    private fun speakMenuOption() {
+        if (!app.settings.state.value.speakMenu || _routes.value.last().screen != AppScreen.MENU) return
+        homeLabelRes(_menuSelection.value)?.let { speaker.say(app.getString(it)) }
     }
 
     fun resetTo(route: Route) {
@@ -312,6 +341,7 @@ class HnessViewModel(private val app: HnessLinkApp) : ViewModel(), BikeKeyHandle
         if (app.bikeKeyHandler === this) app.bikeKeyHandler = null
         liveMapUsers = 0
         stopLiveLocationUpdates()
+        speaker.shutdown()
         super.onCleared()
     }
 
@@ -352,6 +382,8 @@ class HnessViewModel(private val app: HnessLinkApp) : ViewModel(), BikeKeyHandle
     }
 
     private fun onBikeState(state: com.hnesslink.ble.BikeConnectionState) {
+        if (state.phase != ConnectionPhase.Connected) connectedAtMs = 0L
+        else if (connectedAtMs == 0L) connectedAtMs = SystemClock.elapsedRealtime()
         val oldNav = _main.value.navigationInfo
         if (oldNav != null && state.navigationInfo == null) {
             _liveMap.update { it.copy(destination = null) }
@@ -407,7 +439,8 @@ class HnessViewModel(private val app: HnessLinkApp) : ViewModel(), BikeKeyHandle
     // Bike keys
     // ---------------------------------------------------------------------
 
-    override fun wantsImmediateUpDown(): Boolean = !_routes.value.last().screen.waitsForDoublePress(cameraRecording)
+    override fun wantsImmediateUpDown(): Boolean =
+        SamsungCameraService.isInFront() || !_routes.value.last().screen.waitsForDoublePress(cameraRecording)
 
     override fun onUpDownDouble(code: Int): Boolean {
         if (_routes.value.last().screen != AppScreen.CAMERA) return false
@@ -415,9 +448,34 @@ class HnessViewModel(private val app: HnessLinkApp) : ViewModel(), BikeKeyHandle
         return true
     }
 
-    override fun holdsEnterBack(): Boolean = cameraRecording
+    /** The bike also reports phone mode by itself right after connecting; that must not leave the current app. */
+    override fun onPhoneMode() {
+        if (SystemClock.elapsedRealtime() - connectedAtMs < CONNECT_SETTLE_MS) return
+        samsungCameraOpen = false
+        _routes.update { list ->
+            val menu = list.indexOfFirst { it.screen == AppScreen.MENU }
+            if (menu >= 0) list.take(menu + 1) else list + Route(AppScreen.MENU)
+        }
+        SamsungCameraService.returnToRideBy()
+        speakMenuOption()
+    }
+
+    override fun holdsEnterBack(): Boolean =
+        cameraRecording || samsungCameraOpen || SamsungCameraService.isInFront()
 
     override fun onKey(code: Int): Boolean {
+        if (code == BikeKeyCode.BACK) backKeyAtMs = SystemClock.elapsedRealtime()
+        val samsung = SamsungCameraService.isInFront()
+        if (code == BikeKeyCode.BACK && SamsungCameraService.isOn && (samsung || samsungCameraOpen)) {
+            samsungCameraOpen = false
+            SamsungCameraService.returnToRideBy()
+            speakMenuOption()
+            return true
+        }
+        if (samsung) {
+            SamsungCameraService.press(code)
+            return true
+        }
         val screen = _routes.value.last().screen
         return when (code) {
             BikeKeyCode.ENTER -> when (screen) {
@@ -455,7 +513,7 @@ class HnessViewModel(private val app: HnessLinkApp) : ViewModel(), BikeKeyHandle
                     true
                 }
 
-                AppScreen.ASSISTANT -> {
+                AppScreen.ASSISTANT, AppScreen.MUSIC, AppScreen.VOLUME -> {
                     back()
                     true
                 }
@@ -478,6 +536,7 @@ class HnessViewModel(private val app: HnessLinkApp) : ViewModel(), BikeKeyHandle
                 val delta = if (code == BikeKeyCode.UP) -1 else 1
                 val count = MENU_TILES.size
                 _menuSelection.value = ((_menuSelection.value + delta) % count + count) % count
+                speakMenuOption()
                 true
             }
             // Music: Up/Down is previous/next track through the media session.
@@ -491,6 +550,10 @@ class HnessViewModel(private val app: HnessLinkApp) : ViewModel(), BikeKeyHandle
     }
 
     override fun onUpDownImmediate(code: Int): Boolean {
+        if (SamsungCameraService.isInFront()) {
+            SamsungCameraService.press(code)
+            return true
+        }
         when (_routes.value.last().screen) {
             AppScreen.CAMERA -> _cameraZoom.tryEmit(code == BikeKeyCode.UP)
             AppScreen.VOLUME -> adjustMediaVolume(if (code == BikeKeyCode.UP) 1 else -1)
@@ -511,6 +574,7 @@ class HnessViewModel(private val app: HnessLinkApp) : ViewModel(), BikeKeyHandle
 
     /** Re-checks permissions, location and notification access. Call on resume. */
     fun refreshSystemState() {
+        samsungCameraOpen = false
         _main.update {
             it.copy(
                 notificationAccess = notificationListenerEnabled(),
@@ -779,8 +843,8 @@ class HnessViewModel(private val app: HnessLinkApp) : ViewModel(), BikeKeyHandle
 
     private var liveMapUsers = 0
     private var liveLocationListening = false
-    private var lastLiveLogAt = 0L
-    private var lastLiveFix: Location? = null
+    private val liveFilter = FixFilter()
+    private var lastGpsAtMs = 0L
 
     private val liveLocationListener = object : LocationListener {
         override fun onLocationChanged(location: Location) {
@@ -871,77 +935,50 @@ class HnessViewModel(private val app: HnessLinkApp) : ViewModel(), BikeKeyHandle
         Logger.info("Live map: location updates stopped.")
     }
 
+    /** Satellite fixes drive the map. Wi-Fi and cached fixes only place the marker while there is no GPS. */
     private fun applyLiveLocation(location: Location, initial: Boolean) {
-        val previous = lastLiveFix
-        val time = location.time.takeIf { it > 0L } ?: System.currentTimeMillis()
-        var distance = 0f
-        var heading = if (location.hasBearing()) location.bearing else _liveMap.value.headingDeg
-        if (previous != null) {
-            val result = FloatArray(1)
-            Location.distanceBetween(
-                previous.latitude,
-                previous.longitude,
-                location.latitude,
-                location.longitude,
-                result,
-            )
-            distance = result[0]
-            if (!location.hasBearing() && distance > 1f) {
-                heading = previous.bearingTo(location)
-            }
-        }
-        // Network fixes carry no speed, and guessing it from their jumps shows movement while parked.
-        val measured = location.hasSpeed() && !initial
-        val speedKmh = if (measured) (location.speed * 3.6f).coerceIn(0f, 300f) else _liveMap.value.speedKmh
+        val now = SystemClock.elapsedRealtime()
+        val gps = !initial && location.provider == LocationManager.GPS_PROVIDER
+        val gpsFresh = lastGpsAtMs > 0L && now - lastGpsAtMs < GPS_STALE_MS
         val accuracy = if (location.hasAccuracy()) location.accuracy else 0f
-        _liveMap.update { state ->
-            val oldTrail = state.trail
-            val last = oldTrail.lastOrNull()
-            val gapReset = previous != null && time - previous.time > 120_000L
-            val newTrail = when {
-                last == null || gapReset -> listOf(location.latitude to location.longitude)
-                else -> {
-                    val result = FloatArray(1)
-                    Location.distanceBetween(
-                        last.first,
-                        last.second,
-                        location.latitude,
-                        location.longitude,
-                        result,
-                    )
-                    if (result[0] >= 2f) {
-                        (oldTrail + (location.latitude to location.longitude)).takeLast(600)
-                    } else {
-                        oldTrail
-                    }
-                }
+        val time = location.time.takeIf { it > 0L } ?: System.currentTimeMillis()
+        if (!gps) {
+            if (gpsFresh) return
+            _liveMap.update {
+                it.copy(latitude = location.latitude, longitude = location.longitude, accuracyM = accuracy, timeMs = time)
             }
-            state.copy(
+            return
+        }
+        val speed = location.speed.takeIf { location.hasSpeed() && it.isFinite() && it >= 0f }
+        if (!gpsFresh) liveFilter.reset()
+        val verdict = liveFilter.check(
+            GpsFix(
                 latitude = location.latitude,
                 longitude = location.longitude,
-                speedKmh = speedKmh,
-                speedAtMs = if (measured) SystemClock.elapsedRealtime() else state.speedAtMs,
-                headingDeg = heading,
+                timeMs = location.elapsedRealtimeNanos / 1_000_000,
+                accuracyM = location.accuracy.takeIf { location.hasAccuracy() },
+                speedMps = speed,
+            ),
+        )
+        if (verdict == FixFilter.Verdict.REJECTED) return
+        lastGpsAtMs = now
+        val moved = verdict == FixFilter.Verdict.MOVED
+        _liveMap.update { state ->
+            val here = location.latitude to location.longitude
+            state.copy(
+                latitude = if (moved) here.first else state.latitude,
+                longitude = if (moved) here.second else state.longitude,
+                speedKmh = if (speed != null) speed * 3.6f else state.speedKmh,
+                speedAtMs = if (speed != null) now else state.speedAtMs,
+                // GPS bearing is noise at walking pace.
+                headingDeg = if (location.hasBearing() && (speed ?: 0f) > 1.5f) location.bearing else state.headingDeg,
                 accuracyM = accuracy,
                 timeMs = time,
-                trail = newTrail,
-            )
-        }
-        lastLiveFix = location
-        val now = System.currentTimeMillis()
-        if (initial || now - lastLiveLogAt > 3_000L || distance > 15f) {
-            lastLiveLogAt = now
-            Logger.info(
-                String.format(
-                    Locale.US,
-                    "Live map: %.5f, %.5f · %.0f km/h · %.0f° %s · ±%.0f m",
-                    location.latitude,
-                    location.longitude,
-                    speedKmh,
-                    heading,
-                    compassLabel(heading),
-                    accuracy,
-                ),
+                trail = when {
+                    !moved -> state.trail
+                    !gpsFresh -> listOf(here)
+                    else -> (state.trail + here).takeLast(600)
+                },
             )
         }
     }
@@ -1159,6 +1196,20 @@ class HnessViewModel(private val app: HnessLinkApp) : ViewModel(), BikeKeyHandle
     fun setFontSize(size: FontSizeSetting) = app.settings.setFontSize(size)
     fun setNetworkEnabled(enabled: Boolean) = app.settings.setNetworkEnabled(enabled)
     fun setKeepScreenOn(enabled: Boolean) = app.settings.setKeepScreenOn(enabled)
+
+    fun setSpeakMenu(enabled: Boolean) {
+        app.settings.setSpeakMenu(enabled)
+    }
+
+    fun setSamsungCamera(enabled: Boolean) {
+        app.settings.setSamsungCamera(enabled)
+        if (!enabled || SamsungCameraService.isOn) return
+        try {
+            app.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        } catch (e: Exception) {
+            Logger.error("Accessibility settings could not open: ${e.message}.")
+        }
+    }
 
     fun setLightMode(enabled: Boolean) {
         app.settings.setLightMode(enabled)

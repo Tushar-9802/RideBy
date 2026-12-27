@@ -43,8 +43,8 @@ data class FavoritesState(
     val recent: List<RecentDestination> = emptyList(),
 ) {
     companion object {
-        const val MAX_PLACES = 5
-        const val MAX_CONTACTS = 5
+        const val MAX_PLACES = 10
+        const val MAX_CONTACTS = 10
         const val MAX_RECENT = 3
         val DEFAULT_PLACES = listOf(
             FavoritePlace(id = "home", name = "Home"),
@@ -62,7 +62,7 @@ data class FavoritesState(
 
 /**
  * Favorites (places, contacts, quick replies, recent destinations) stored in
- * favorites.json in filesDir. Max 5 places and 5 contacts.
+ * favorites.json in filesDir. Max 10 places and 10 contacts.
  */
 class FavoritesStore(private val file: File) {
 

@@ -119,7 +119,7 @@ class RideStatsManager(context: Context) {
     private var liveDistanceMeters = 0f
     private var liveMaxSpeedMps = 0f
     private var livePointCount = 0
-    private var lastLocation: Location? = null
+    private val fixFilter = FixFilter()
     private var listening = false
     private var startLat = 0.0
     private var startLon = 0.0
@@ -160,7 +160,7 @@ class RideStatsManager(context: Context) {
             liveDistanceMeters = 0f
             liveMaxSpeedMps = 0f
             livePointCount = 0
-            lastLocation = null
+            fixFilter.reset()
             startLat = 0.0
             startLon = 0.0
             endLat = 0.0
@@ -235,7 +235,7 @@ class RideStatsManager(context: Context) {
             liveDistanceMeters = 0f
             liveMaxSpeedMps = 0f
             livePointCount = 0
-            lastLocation = null
+            fixFilter.reset()
             _state.update { it.copy(active = null, gpsActive = false) }
         }
 
@@ -312,28 +312,27 @@ class RideStatsManager(context: Context) {
             return
         }
         val manager = appContext.getSystemService(Context.LOCATION_SERVICE) as? LocationManager ?: return
-        var started = false
-        for (provider in listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)) {
-            try {
-                if (manager.isProviderEnabled(provider)) {
+        // Satellite fixes only: Wi-Fi and cell fixes landed up to 100 m off the road and bent the track.
+        val started = try {
+            manager.isProviderEnabled(LocationManager.GPS_PROVIDER).also { enabled ->
+                if (enabled) {
                     manager.requestLocationUpdates(
-                        provider,
+                        LocationManager.GPS_PROVIDER,
                         GPS_INTERVAL_MS,
-                        GPS_MIN_DISTANCE_M,
+                        0f,
                         locationListener,
                         Looper.getMainLooper(),
                     )
-                    started = true
                 }
-            } catch (_: SecurityException) {
-                // Permission was revoked.
-            } catch (_: IllegalArgumentException) {
-                // Provider does not exist on this phone.
             }
+        } catch (_: SecurityException) {
+            false
+        } catch (_: IllegalArgumentException) {
+            false
         }
         synchronized(lock) { listening = started }
         _state.update { it.copy(gpsActive = started) }
-        Logger.info(if (started) "Trip GPS updates started." else "Trip GPS: no location provider is enabled.")
+        Logger.info(if (started) "Trip GPS updates started." else "Trip GPS is off on this phone.")
     }
 
     private fun stopLocationUpdatesLocked() {
@@ -356,34 +355,25 @@ class RideStatsManager(context: Context) {
 
         synchronized(lock) {
             val started = liveStartMs ?: return
-            val previous = lastLocation
-            var derivedMps = 0f
-            if (previous != null) {
-                val results = FloatArray(1)
-                Location.distanceBetween(
-                    previous.latitude,
-                    previous.longitude,
-                    location.latitude,
-                    location.longitude,
-                    results,
-                )
-                val distance = results[0]
-                val seconds = ((location.time - previous.time) / 1000.0).coerceAtLeast(0.0)
-                val maxPlausible = 60.0 * seconds + 100.0
-                if (distance >= 0.5f && distance <= maxPlausible) {
-                    liveDistanceMeters += distance
-                }
-                derivedMps = if (seconds > 0.0) (distance / seconds).toFloat() else 0f
-                val speed = if (location.hasSpeed() && location.speed >= 0f) location.speed else derivedMps
-                if (speed > liveMaxSpeedMps && speed < 60f) liveMaxSpeedMps = speed
-            }
-            val speedMps = if (location.hasSpeed() && location.speed >= 0f) location.speed else derivedMps
+            val speed = location.speed.takeIf { location.hasSpeed() && it.isFinite() && it >= 0f }
+            val verdict = fixFilter.check(
+                GpsFix(
+                    latitude = location.latitude,
+                    longitude = location.longitude,
+                    timeMs = location.elapsedRealtimeNanos / 1_000_000,
+                    accuracyM = location.accuracy.takeIf { location.hasAccuracy() },
+                    speedMps = speed,
+                ),
+            )
+            if (verdict != FixFilter.Verdict.MOVED) return
+            liveDistanceMeters += fixFilter.stepMeters.toFloat()
+            if (speed != null && speed > liveMaxSpeedMps && speed < FixFilter.MAX_SPEED_MPS) liveMaxSpeedMps = speed
             val point = TrackPoint(
                 latitude = location.latitude,
                 longitude = location.longitude,
                 altitudeMeters = if (location.hasAltitude()) location.altitude else 0.0,
                 timeMs = if (location.time > 0L) location.time else now,
-                speedMps = if (speedMps.isFinite() && speedMps >= 0f) speedMps else 0f,
+                speedMps = speed ?: 0f,
             )
             if (livePointCount == 0) {
                 startLat = location.latitude
@@ -394,7 +384,6 @@ class RideStatsManager(context: Context) {
             endLon = location.longitude
             pendingPoints.add(point)
             livePointCount++
-            lastLocation = location
             if (pendingPoints.size >= BATCH_SIZE || now - lastFlushAtMs >= FLUSH_INTERVAL_MS) {
                 shouldFlush = true
             }
@@ -844,8 +833,7 @@ class RideStatsManager(context: Context) {
     }
 
     companion object {
-        private const val GPS_INTERVAL_MS = 2_000L
-        private const val GPS_MIN_DISTANCE_M = 3f
+        private const val GPS_INTERVAL_MS = 1_000L
         private const val BATCH_SIZE = 8
         private const val FLUSH_INTERVAL_MS = 10_000L
         private const val MIN_TRIP_DURATION_MS = 10_000L

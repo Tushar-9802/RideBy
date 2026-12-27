@@ -7,6 +7,8 @@ import android.os.Looper
 import android.os.SystemClock
 import android.view.KeyEvent
 import com.hnesslink.HnessLinkApp
+import java.io.File
+import java.time.LocalDateTime
 
 /**
  * Handlebar bike keys on Data.Buttons.
@@ -18,7 +20,8 @@ import com.hnesslink.HnessLinkApp
  *                                   double = zoom out (Camera), volume DOWN (Music)
  *   0x03 = Back                    reject call / dismiss message / return to menu
  *   0x04 = Enter                   answer call / reply / open tile / play-pause
- *   0x09/0x0A = dash mode buttons  (not UI keys)
+ *   0x09 = long press left          main menu from anywhere
+ *   0x0A = buttons back to the bike display (not a UI key)
  *
  * On Music and Camera a single Up/Down press waits [TAP_DELAY_MS] so a second press can be detected.
  * Every other screen, and the camera while it records, acts immediately.
@@ -30,6 +33,7 @@ object MediaButtonHandler {
 
     /** Wait before a single press is sent; also the double-press window. */
     private const val TAP_DELAY_MS = 550L
+    private const val MAX_RECORD_BYTES = 20_000
 
     private val handler = Handler(Looper.getMainLooper())
 
@@ -76,6 +80,7 @@ object MediaButtonHandler {
         val rawHex = rawBytes.joinToString(" ") {
             String.format(java.util.Locale.US, "%02X", it.toInt() and 0xFF)
         }
+        recordRaw(context, rawHex)
         val button = BikeButton.fromCode(code)
         val name = button?.label ?: String.format(java.util.Locale.US, "UNKNOWN_0x%02X", code)
         val app = HnessLinkApp.from(context)
@@ -136,6 +141,12 @@ object MediaButtonHandler {
                 )
             }
 
+            BikeButton.MODE_PHONE -> {
+                flushPendingTap(context, log)
+                ui?.onPhoneMode()
+                log(LogDirection.INFO, "Button raw=[$rawHex] ($name). Action: main menu.")
+            }
+
             BikeButton.VOLUME_UP -> {
                 flushPendingTap(context, log)
                 log(LogDirection.INFO, "Button raw=[$rawHex] ($name). Action: media stream volume UP.")
@@ -155,6 +166,17 @@ object MediaButtonHandler {
                     "Button raw=[$rawHex] ($name). Action: none (not a UI key).",
                 )
             }
+        }
+    }
+
+    /** Keeps recent button codes and times on the phone, to learn what a long press sends. */
+    private fun recordRaw(context: Context, rawHex: String) {
+        try {
+            val file = File(context.filesDir, "buttons.log")
+            if (file.length() > MAX_RECORD_BYTES) file.writeText(file.readText().takeLast(MAX_RECORD_BYTES / 2))
+            file.appendText("${LocalDateTime.now()} $rawHex\n")
+        } catch (_: Exception) {
+            // A full disk must not break the buttons.
         }
     }
 

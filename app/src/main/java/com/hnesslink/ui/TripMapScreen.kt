@@ -119,7 +119,7 @@ internal fun buildRideMap(context: Context, track: List<TrackPoint>, tripId: Lon
 
     val startMarker = Marker(map).apply {
         position = GeoPoint(first.latitude, first.longitude)
-        setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
+        setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
         icon = tintMarker(context, RIDE_ROUTE_COLOR)
     }
     map.overlays.add(startMarker)

@@ -20,6 +20,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -32,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -64,6 +66,8 @@ private val HOME_TILES = listOf(
     HomeTile(R.string.rs_settings, AppScreen.SETTINGS),
     HomeTile(R.string.rs_assistant, AppScreen.ASSISTANT),
 )
+
+internal fun homeLabelRes(index: Int): Int? = HOME_TILES.getOrNull(index)?.labelRes
 
 /** HnessLink home: large clock, bike state and a plain text menu. */
 @Composable
@@ -160,7 +164,25 @@ fun MenuScreen(vm: HnessViewModel) {
                         .padding(start = 16.dp, top = 14.dp, bottom = 14.dp),
                 )
             }
-            HomeClock(compact = compact)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                HomeClock(compact = compact, modifier = Modifier.weight(1f))
+                Box(
+                    modifier = Modifier
+                        .size(56.dp)
+                        .clip(CircleShape)
+                        .clickable { vm.setLightMode(!HnessColors.light) },
+                    contentAlignment = Alignment.CenterEnd,
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_contrast),
+                        contentDescription = stringResource(
+                            if (HnessColors.light) R.string.home_use_dark else R.string.home_use_light,
+                        ),
+                        tint = HnessColors.TextPrimary,
+                        modifier = Modifier.size(28.dp),
+                    )
+                }
+            }
             Spacer(Modifier.height(if (compact) 6.dp else 12.dp))
         }
 

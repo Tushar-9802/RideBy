@@ -20,7 +20,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -32,15 +31,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hnesslink.R
@@ -55,7 +51,6 @@ import java.util.Locale
 fun ConnectionScreen(vm: HnessViewModel) {
     val context = LocalContext.current
     val state by vm.connectionState.collectAsStateWithLifecycle()
-    val routes by vm.routes.collectAsStateWithLifecycle()
     val compact = LocalConfiguration.current.screenHeightDp < 480
     var pendingScan by remember { mutableStateOf(false) }
     var nowMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
@@ -125,29 +120,11 @@ fun ConnectionScreen(vm: HnessViewModel) {
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 24.dp),
         ) {
-            if (routes.size > 1) {
-                HnHeader(
-                    title = stringResource(R.string.conn_title),
-                    onBack = vm::back,
-                    compact = compact,
-                )
-            } else {
-                Spacer(Modifier.height(if (compact) 8.dp else 24.dp))
-                Icon(
-                    painter = painterResource(R.drawable.ic_brand_mark),
-                    contentDescription = null,
-                    tint = if (HnessColors.light) HnessColors.TextPrimary else Color.Unspecified,
-                    modifier = Modifier.size(if (compact) 40.dp else 64.dp),
-                )
-                Spacer(Modifier.height(if (compact) 8.dp else 14.dp))
-                Text(
-                    text = stringResource(R.string.conn_title),
-                    fontSize = if (compact) 32.sp else 52.sp,
-                    lineHeight = if (compact) 38.sp else 60.sp,
-                    letterSpacing = (-0.03).em,
-                    color = HnessColors.TextPrimary,
-                )
-            }
+            HnHeader(
+                title = stringResource(R.string.conn_title),
+                onBack = vm::back,
+                compact = compact,
+            )
             Spacer(Modifier.height(if (compact) 4.dp else 8.dp))
             if (state.isBusy) {
                 CircularProgressIndicator(

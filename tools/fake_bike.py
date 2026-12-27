@@ -21,7 +21,7 @@ import time
 from uuid import UUID
 
 CONTROL = ("127.0.0.1", 47350)
-KEYS = {"up": 1, "down": 2, "back": 3, "enter": 4}
+KEYS = {"up": 1, "down": 2, "back": 3, "enter": 4, "hold": 9}
 
 if sys.argv[1:2] == ["send"]:
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:

@@ -39,12 +39,13 @@ import com.hnesslink.FontSizeSetting
 import com.hnesslink.MapApp
 import com.hnesslink.R
 import com.hnesslink.PhotoSize
-import com.hnesslink.ble.SamsungCameraService
+import com.hnesslink.ble.CameraAppService
 import com.hnesslink.ui.theme.HnessColors
 
 private enum class SettingsDialog { MUSIC, MAP, FONT, WHATS_NEW, ABOUT }
 
-private const val SETTINGS_ROW_COUNT = 12
+private enum class SettingsRow { NAV_APP, MUSIC_APP, FONT_SIZE, NETWORK, KEEP_SCREEN_ON, LIGHT_MODE,
+    CAMERA_APP, PHOTO_SIZE, SPEAK_MENU, BIKE, WHATS_NEW, ABOUT }
 
 /** Settings screen: map app, music app, font, network, screen, bike connection and About. */
 @Composable
@@ -69,13 +70,24 @@ fun SettingsScreen(vm: HnessViewModel) {
     val mapOptions = MapApp.entries.map { it.label to (settings.mapApp == it) }
     val fontOptions = FontSizeSetting.entries.map { it.label to (settings.fontSize == it) }
 
-    fun openRow(row: Int) {
+    val cameraApp = vm.cameraApp
+    val canPickSize = cameraApp?.sizeButton != null && settings.useCameraApp
+    val rows = SettingsRow.entries.filter { row ->
         when (row) {
-            0 -> {
+            SettingsRow.CAMERA_APP -> cameraApp != null
+            SettingsRow.PHOTO_SIZE -> canPickSize
+            else -> true
+        }
+    }
+    val current = rows[selectedRow.coerceIn(0, rows.lastIndex)]
+
+    fun openRow(row: SettingsRow) {
+        when (row) {
+            SettingsRow.NAV_APP -> {
                 dialogSel = MapApp.entries.indexOf(settings.mapApp).coerceAtLeast(0)
                 dialog = SettingsDialog.MAP
             }
-            1 -> {
+            SettingsRow.MUSIC_APP -> {
                 dialogSel = if (settings.musicAppPackage.isBlank()) {
                     0
                 } else {
@@ -84,22 +96,22 @@ fun SettingsScreen(vm: HnessViewModel) {
                 }
                 dialog = SettingsDialog.MUSIC
             }
-            2 -> {
+            SettingsRow.FONT_SIZE -> {
                 dialogSel = FontSizeSetting.entries.indexOf(settings.fontSize).coerceAtLeast(0)
                 dialog = SettingsDialog.FONT
             }
-            3 -> vm.setNetworkEnabled(!settings.networkEnabled)
-            4 -> vm.setKeepScreenOn(!settings.keepScreenOn)
-            5 -> vm.setLightMode(!settings.lightMode)
-            6 -> vm.setSamsungCamera(!settings.samsungCamera)
-            7 -> vm.setPhotoSize(if (settings.photoSize == PhotoSize.MP50) PhotoSize.MP12 else PhotoSize.MP50)
-            8 -> vm.setSpeakMenu(!settings.speakMenu)
-            9 -> vm.navigate(Route(AppScreen.CONNECTION))
-            10 -> {
+            SettingsRow.NETWORK -> vm.setNetworkEnabled(!settings.networkEnabled)
+            SettingsRow.KEEP_SCREEN_ON -> vm.setKeepScreenOn(!settings.keepScreenOn)
+            SettingsRow.LIGHT_MODE -> vm.setLightMode(!settings.lightMode)
+            SettingsRow.CAMERA_APP -> vm.setUseCameraApp(!settings.useCameraApp)
+            SettingsRow.PHOTO_SIZE -> vm.setPhotoSize(if (settings.photoSize == PhotoSize.MP50) PhotoSize.MP12 else PhotoSize.MP50)
+            SettingsRow.SPEAK_MENU -> vm.setSpeakMenu(!settings.speakMenu)
+            SettingsRow.BIKE -> vm.navigate(Route(AppScreen.CONNECTION))
+            SettingsRow.WHATS_NEW -> {
                 dialogSel = 0
                 dialog = SettingsDialog.WHATS_NEW
             }
-            11 -> {
+            SettingsRow.ABOUT -> {
                 dialogSel = 0
                 dialog = SettingsDialog.ABOUT
             }
@@ -151,10 +163,10 @@ fun SettingsScreen(vm: HnessViewModel) {
         } else {
             when (key) {
                 ScreenKeyEvent.UP ->
-                    selectedRow = (selectedRow - 1 + SETTINGS_ROW_COUNT) % SETTINGS_ROW_COUNT
+                    selectedRow = (selectedRow - 1 + rows.size) % rows.size
                 ScreenKeyEvent.DOWN ->
-                    selectedRow = (selectedRow + 1) % SETTINGS_ROW_COUNT
-                ScreenKeyEvent.ENTER -> openRow(selectedRow)
+                    selectedRow = (selectedRow + 1) % rows.size
+                ScreenKeyEvent.ENTER -> openRow(current)
                 ScreenKeyEvent.BACK -> vm.back()
             }
         }
@@ -193,8 +205,8 @@ fun SettingsScreen(vm: HnessViewModel) {
             HnListRow(
                 title = stringResource(R.string.settings_nav_app),
                 subtitle = settings.mapApp.label,
-                selected = selectedRow == 0,
-                onClick = { openRow(0) },
+                selected = current == SettingsRow.NAV_APP,
+                onClick = { openRow(SettingsRow.NAV_APP) },
             )
 
             Spacer(Modifier.height(2.dp))
@@ -202,14 +214,14 @@ fun SettingsScreen(vm: HnessViewModel) {
             HnListRow(
                 title = stringResource(R.string.rs_active_player),
                 subtitle = musicLabel,
-                selected = selectedRow == 1,
-                onClick = { openRow(1) },
+                selected = current == SettingsRow.MUSIC_APP,
+                onClick = { openRow(SettingsRow.MUSIC_APP) },
             )
             HnListRow(
                 title = stringResource(R.string.settings_font_size),
                 subtitle = settings.fontSize.label,
-                selected = selectedRow == 2,
-                onClick = { openRow(2) },
+                selected = current == SettingsRow.FONT_SIZE,
+                onClick = { openRow(SettingsRow.FONT_SIZE) },
             )
             HnToggleRow(
                 title = stringResource(R.string.settings_network_access),
@@ -217,8 +229,8 @@ fun SettingsScreen(vm: HnessViewModel) {
                     if (settings.networkEnabled) R.string.settings_network_on else R.string.settings_network_off,
                 ),
                 checked = settings.networkEnabled,
-                onToggle = { openRow(3) },
-                selected = selectedRow == 3,
+                onToggle = { openRow(SettingsRow.NETWORK) },
+                selected = current == SettingsRow.NETWORK,
             )
             HnToggleRow(
                 title = stringResource(R.string.settings_keep_screen_on),
@@ -230,8 +242,8 @@ fun SettingsScreen(vm: HnessViewModel) {
                     },
                 ),
                 checked = settings.keepScreenOn,
-                onToggle = { openRow(4) },
-                selected = selectedRow == 4,
+                onToggle = { openRow(SettingsRow.KEEP_SCREEN_ON) },
+                selected = current == SettingsRow.KEEP_SCREEN_ON,
             )
             HnToggleRow(
                 title = stringResource(R.string.settings_light_mode),
@@ -239,61 +251,69 @@ fun SettingsScreen(vm: HnessViewModel) {
                     if (settings.lightMode) R.string.settings_light_mode_desc else R.string.settings_off,
                 ),
                 checked = settings.lightMode,
-                onToggle = { openRow(5) },
-                selected = selectedRow == 5,
+                onToggle = { openRow(SettingsRow.LIGHT_MODE) },
+                selected = current == SettingsRow.LIGHT_MODE,
             )
-            HnToggleRow(
-                title = stringResource(R.string.settings_samsung_camera),
-                subtitle = stringResource(
-                    when {
-                        !settings.samsungCamera -> R.string.settings_off
-                        SamsungCameraService.isOn -> R.string.settings_samsung_camera_on
-                        else -> R.string.settings_samsung_camera_access
-                    },
-                ),
-                checked = settings.samsungCamera,
-                onToggle = { openRow(6) },
-                selected = selectedRow == 6,
-            )
-            HnListRow(
-                title = stringResource(R.string.settings_photo_size),
-                subtitle = if (settings.samsungCamera) {
-                    settings.photoSize.label
-                } else {
-                    stringResource(R.string.settings_photo_size_samsung_only)
-                },
-                selected = selectedRow == 7,
-                onClick = { openRow(7) },
-            )
+            if (cameraApp != null) {
+                HnToggleRow(
+                    title = cameraApp.label,
+                    subtitle = stringResource(
+                        when {
+                            !settings.useCameraApp -> R.string.settings_off
+                            CameraAppService.isOn -> R.string.settings_camera_app_on
+                            else -> R.string.settings_camera_app_access
+                        },
+                    ),
+                    checked = settings.useCameraApp,
+                    onToggle = { openRow(SettingsRow.CAMERA_APP) },
+                    selected = current == SettingsRow.CAMERA_APP,
+                )
+            }
+            if (canPickSize) {
+                HnListRow(
+                    title = stringResource(R.string.settings_photo_size),
+                    subtitle = settings.photoSize.label,
+                    selected = current == SettingsRow.PHOTO_SIZE,
+                    onClick = { openRow(SettingsRow.PHOTO_SIZE) },
+                )
+            }
             HnToggleRow(
                 title = stringResource(R.string.settings_speak_menu),
                 subtitle = stringResource(
                     if (settings.speakMenu) R.string.settings_speak_menu_on else R.string.settings_off,
                 ),
                 checked = settings.speakMenu,
-                onToggle = { openRow(8) },
-                selected = selectedRow == 8,
+                onToggle = { openRow(SettingsRow.SPEAK_MENU) },
+                selected = current == SettingsRow.SPEAK_MENU,
             )
             HnListRow(
                 title = stringResource(R.string.rs_bike_connection),
                 subtitle = stringResource(
                     if (state.connected) R.string.rs_connected else R.string.rs_not_connected,
                 ),
-                selected = selectedRow == 9,
-                onClick = { openRow(9) },
+                selected = current == SettingsRow.BIKE,
+                onClick = { openRow(SettingsRow.BIKE) },
             )
             HnListRow(
                 title = stringResource(R.string.settings_whats_new),
                 subtitle = stringResource(R.string.whats_new_title),
-                selected = selectedRow == 10,
-                onClick = { openRow(10) },
+                selected = current == SettingsRow.WHATS_NEW,
+                onClick = { openRow(SettingsRow.WHATS_NEW) },
             )
             HnListRow(
                 title = stringResource(R.string.settings_about),
                 subtitle = stringResource(R.string.about_version),
-                selected = selectedRow == 11,
-                onClick = { openRow(11) },
+                selected = current == SettingsRow.ABOUT,
+                onClick = { openRow(SettingsRow.ABOUT) },
             )
+            vm.phoneCamera.summary()?.let { summary ->
+                Text(
+                    text = stringResource(R.string.settings_own_camera, summary),
+                    fontSize = 15.sp,
+                    color = HnessColors.TextSecondary,
+                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
+                )
+            }
             Text(
                 text = stringResource(R.string.settings_battery_hint),
                 fontSize = 15.sp,

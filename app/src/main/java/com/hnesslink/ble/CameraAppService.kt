@@ -8,11 +8,12 @@ import android.os.Looper
 import android.provider.MediaStore
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
+import com.hnesslink.HnessLinkApp
 import com.hnesslink.MainActivity
 import com.hnesslink.PhotoSize
 import com.hnesslink.util.Logger
 
-/** Zoom steps Samsung shows, for example 0.6, 1, 2 and 3. Null when there is nothing further that way. */
+/** Zoom steps the camera app shows, for example 0.6, 1, 2 and 3. Null when there is nothing further that way. */
 internal fun nextZoom(steps: List<Float>, current: Float, zoomIn: Boolean): Float? =
     if (zoomIn) steps.filter { it > current }.minOrNull() else steps.filter { it < current }.maxOrNull()
 
@@ -20,8 +21,8 @@ internal fun nextZoom(steps: List<Float>, current: Float, zoomIn: Boolean): Floa
 internal fun zoomLevel(description: CharSequence?): Float? =
     Regex("""\d+(?:[.,]\d+)?""").find(description ?: "")?.value?.replace(',', '.')?.toFloatOrNull()
 
-/** Lets the bike keys press the buttons of Samsung's camera app. It reads and touches no other app. */
-class SamsungCameraService : AccessibilityService() {
+/** Lets the bike keys press the buttons of the phone's camera app, using its [CameraAppProfile]. It touches no other app. */
+class CameraAppService : AccessibilityService() {
 
     override fun onServiceConnected() {
         instance = this
@@ -41,17 +42,23 @@ class SamsungCameraService : AccessibilityService() {
         super.onDestroy()
     }
 
-    private fun cameraRoot(): AccessibilityNodeInfo? = rootInActiveWindow?.takeIf { it.packageName == CAMERA_PACKAGE }
+    private val profile: CameraAppProfile? get() = HnessLinkApp.from(this).cameraApp
 
-    private fun find(id: String): List<AccessibilityNodeInfo> =
-        cameraRoot()?.findAccessibilityNodeInfosByViewId("$CAMERA_PACKAGE:id/$id").orEmpty()
+    private fun cameraRoot(): AccessibilityNodeInfo? =
+        profile?.let { app -> rootInActiveWindow?.takeIf { it.packageName == app.packageName } }
+
+    private fun find(id: (CameraAppProfile) -> String?): List<AccessibilityNodeInfo> {
+        val app = profile ?: return emptyList()
+        val name = id(app) ?: return emptyList()
+        return cameraRoot()?.findAccessibilityNodeInfosByViewId("${app.packageName}:id/$name").orEmpty()
+    }
 
     private fun click(node: AccessibilityNodeInfo?): Boolean =
         node?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true
 
-    private fun shutter(): AccessibilityNodeInfo? = find("center_button_container").firstOrNull { it.isVisibleToUser }
+    private fun shutter(): AccessibilityNodeInfo? = find { it.shutterId }.firstOrNull { it.isVisibleToUser }
 
-    /** While recording, Samsung replaces the shutter with separate pause and stop buttons. */
+    /** While recording, Samsung hides the shutter and shows separate pause and stop buttons. */
     private fun stopButton(): AccessibilityNodeInfo? = cameraRoot()?.let { root ->
         clickable(root).firstOrNull { node ->
             node.viewIdResourceName.orEmpty().contains("stop", true) ||
@@ -67,22 +74,23 @@ class SamsungCameraService : AccessibilityService() {
     private fun switchMode(size: PhotoSize): Boolean {
         // No shutter means a recording is running; leave it alone.
         if (shutter() == null) return true
-        val inVideo = find("shooting_mode_list").firstOrNull()?.contentDescription?.startsWith("Video", true) == true
+        val inVideo = find { it.modeId }.firstOrNull()?.contentDescription?.startsWith("Video", true) == true
         return open(this, size, video = !inVideo)
     }
 
     private val handler = Handler(Looper.getMainLooper())
     private var sizeCheck: Runnable? = null
 
-    /** Samsung's button flips between 12 and 50 MP and ignores presses while starting, so check the result. */
+    /** The size button flips between 12 and 50 MP and ignores presses while starting, so check the result. */
     private fun applySize(size: PhotoSize, triesLeft: Int = SIZE_TRIES) {
+        val sizeButton = profile?.sizeButton ?: return
         sizeCheck?.let(handler::removeCallbacks)
         val check = Runnable {
-            val button = find("quick_setting_button_main").firstOrNull { it.text?.startsWith(SIZE_TEXT) == true }
-            val isRight = button != null && button.text.endsWith("HIGH") == (size == PhotoSize.MP50)
+            val button = find { sizeButton.id }.firstOrNull { it.text?.startsWith(sizeButton.textPrefix) == true }
+            val isRight = button != null && button.text.endsWith(sizeButton.highSuffix) == (size == PhotoSize.MP50)
             when {
                 isRight -> Unit
-                triesLeft == 0 -> Logger.error("Samsung camera photo size was not set (button found: ${button != null}).")
+                triesLeft == 0 -> Logger.error("Phone camera photo size was not set (button found: ${button != null}).")
                 else -> {
                     click(button)
                     applySize(size, triesLeft - 1)
@@ -94,12 +102,12 @@ class SamsungCameraService : AccessibilityService() {
     }
 
     private fun stepZoom(zoomIn: Boolean, mayExpand: Boolean) {
-        val buttons = find("zoom_lens_text_button_main").mapNotNull { node ->
+        val buttons = find { it.zoomId }.mapNotNull { node ->
             zoomLevel(node.contentDescription)?.let { it to node }
         }.toMap()
         val current = buttons.entries.firstOrNull { it.value.isSelected }
         if (current == null) {
-            Logger.error("Samsung camera zoom was not found in ${buttons.keys}.")
+            Logger.error("Phone camera zoom was not found in ${buttons.keys}.")
             return
         }
         val next = nextZoom(buttons.keys.toList(), current.key, zoomIn)
@@ -113,14 +121,12 @@ class SamsungCameraService : AccessibilityService() {
     }
 
     companion object {
-        private const val CAMERA_PACKAGE = "com.sec.android.app.camera"
-        private const val SIZE_TEXT = "BACK_CAMERA_PICTURE_SIZE"
         private const val SIZE_TRIES = 5
         private const val SIZE_WAIT_MS = 900L
         private const val ZOOM_EXPAND_MS = 400L
 
         @Volatile
-        private var instance: SamsungCameraService? = null
+        private var instance: CameraAppService? = null
 
         val isOn: Boolean get() = instance != null
 
@@ -129,19 +135,20 @@ class SamsungCameraService : AccessibilityService() {
         fun isRecording(): Boolean = instance?.stopButton() != null
 
         fun open(context: Context, size: PhotoSize, video: Boolean = false): Boolean = try {
+            val profile = checkNotNull(HnessLinkApp.from(context).cameraApp) { "no profile for this phone" }
             context.startActivity(
                 Intent(if (video) MediaStore.INTENT_ACTION_VIDEO_CAMERA else MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA)
-                    .setPackage(CAMERA_PACKAGE)
+                    .setPackage(profile.packageName)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             )
             if (!video) instance?.applySize(size)
             true
         } catch (e: Exception) {
-            Logger.error("Samsung camera could not open: ${e.message}.")
+            Logger.error("Phone camera could not open: ${e.message}.")
             false
         }
 
-        /** Moves to the next lens or zoom step Samsung offers. */
+        /** Moves to the next lens or zoom step the camera app offers. */
         fun zoom(zoomIn: Boolean) {
             instance?.stepZoom(zoomIn, mayExpand = true)
         }
@@ -151,7 +158,7 @@ class SamsungCameraService : AccessibilityService() {
             val service = instance ?: return
             val done = when (code) {
                 BikeKeyCode.ENTER -> service.click(service.shutter() ?: service.stopButton())
-                BikeKeyCode.UP -> service.click(service.find("switch_camera_button").firstOrNull())
+                BikeKeyCode.UP -> service.click(service.find { it.flipId }.firstOrNull())
                 BikeKeyCode.DOWN -> service.switchMode(size)
                 else -> false
             }
@@ -159,7 +166,7 @@ class SamsungCameraService : AccessibilityService() {
                 val seen = service.cameraRoot()?.let { root ->
                     service.clickable(root).map { it.viewIdResourceName?.substringAfterLast('/') }.toList()
                 }
-                Logger.error("Samsung camera button for key $code was not found in $seen.")
+                Logger.error("Phone camera button for key $code was not found in $seen.")
             }
         }
 

@@ -29,7 +29,7 @@ enum class FontSizeSetting(val id: String, val label: String, val scale: Float) 
     }
 }
 
-/** Photo size RideBy picks in Samsung's camera. */
+/** Photo size RideBy picks in the phone's camera app. */
 enum class PhotoSize(val id: String, val label: String) {
     MP50("50", "50 MP"),
     MP12("12", "12 MP"),
@@ -47,7 +47,7 @@ data class AppSettingsState(
     val networkEnabled: Boolean = true,
     val keepScreenOn: Boolean = false,
     val lightMode: Boolean = false,
-    val samsungCamera: Boolean = false,
+    val useCameraApp: Boolean = false,
     val photoSize: PhotoSize = PhotoSize.MP50,
     val speakMenu: Boolean = true,
 )
@@ -65,7 +65,7 @@ class AppSettings(context: Context) {
             networkEnabled = prefs.getBoolean(KEY_NETWORK_ENABLED, true),
             keepScreenOn = prefs.getBoolean(KEY_KEEP_SCREEN_ON, false),
             lightMode = prefs.getBoolean(KEY_LIGHT_MODE, false),
-            samsungCamera = prefs.getBoolean(KEY_SAMSUNG_CAMERA, false),
+            useCameraApp = prefs.getBoolean(KEY_USE_CAMERA_APP, false),
             photoSize = PhotoSize.fromId(prefs.getString(KEY_PHOTO_SIZE, null)),
             speakMenu = prefs.getBoolean(KEY_SPEAK_MENU, true),
         ),
@@ -102,9 +102,9 @@ class AppSettings(context: Context) {
         _state.value = _state.value.copy(lightMode = enabled)
     }
 
-    fun setSamsungCamera(enabled: Boolean) {
-        prefs.edit().putBoolean(KEY_SAMSUNG_CAMERA, enabled).apply()
-        _state.value = _state.value.copy(samsungCamera = enabled)
+    fun setUseCameraApp(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_USE_CAMERA_APP, enabled).apply()
+        _state.value = _state.value.copy(useCameraApp = enabled)
     }
 
     fun setPhotoSize(size: PhotoSize) {
@@ -125,7 +125,7 @@ class AppSettings(context: Context) {
         private const val KEY_NETWORK_ENABLED = "network_enabled"
         private const val KEY_KEEP_SCREEN_ON = "keep_screen_on"
         private const val KEY_LIGHT_MODE = "light_mode"
-        private const val KEY_SAMSUNG_CAMERA = "samsung_camera"
+        private const val KEY_USE_CAMERA_APP = "samsung_camera"
         private const val KEY_PHOTO_SIZE = "photo_size"
         private const val KEY_SPEAK_MENU = "speak_menu"
     }

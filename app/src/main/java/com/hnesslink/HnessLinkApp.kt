@@ -9,6 +9,8 @@ import android.os.Bundle
 import com.hnesslink.assist.RiderAssistant
 import com.hnesslink.ble.BikeBleManager
 import com.hnesslink.ble.BikeKeyHandler
+import com.hnesslink.ble.CameraAppProfile
+import com.hnesslink.ble.CameraAppProfiles
 import com.hnesslink.ble.BlePermissions
 import com.hnesslink.ble.LogDirection
 import com.hnesslink.data.FavoritesStore
@@ -16,6 +18,7 @@ import com.hnesslink.media.MediaControlManager
 import com.hnesslink.ride.RideStatsManager
 import com.hnesslink.ride.TripRecordingService
 import com.hnesslink.util.Logger
+import com.hnesslink.util.PhoneCamera
 import com.hnesslink.weather.WeatherService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -38,6 +41,12 @@ class HnessLinkApp : Application() {
     /** Current UI key handler. Set by the ViewModel and cleared in onCleared. */
     @Volatile
     var bikeKeyHandler: BikeKeyHandler? = null
+
+    /** The camera app the handlebar can control on this phone, or null to use RideBy's own camera. */
+    val cameraApp: CameraAppProfile? by lazy { CameraAppProfiles.forThisPhone(this) }
+
+    /** What the phone allows RideBy's own camera to do. */
+    val phoneCamera: PhoneCamera by lazy { PhoneCamera.read(this) }
 
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 

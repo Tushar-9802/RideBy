@@ -261,7 +261,8 @@ fun CameraScreen(vm: HnessViewModel) {
     val context = LocalContext.current
     val owner = LocalLifecycleOwner.current
     var videoMode by rememberSaveable { mutableStateOf(false) }
-    var front by rememberSaveable { mutableStateOf(false) }
+    val lenses = vm.phoneCamera
+    var front by rememberSaveable { mutableStateOf(!lenses.hasBack) }
     var allowed by remember { mutableStateOf(canUseCamera(context)) }
     val controller = remember { CameraController(context, vm::setCameraRecording) }
     val previewView = remember {
@@ -290,7 +291,7 @@ fun CameraScreen(vm: HnessViewModel) {
     }
 
     // Flip and mode would end a recording, so Up/Down zoom while it runs.
-    val up = { if (controller.recording) controller.zoomStep(true) else front = !front }
+    val up = { if (controller.recording) controller.zoomStep(true) else if (lenses.canFlip) front = !front }
     val down = { if (controller.recording) controller.zoomStep(false) else videoMode = !videoMode }
     val shutter = { if (allowed) controller.shutter() else launcher.launch(cameraPermissions()) }
     val onKey by rememberUpdatedState { event: ScreenKeyEvent ->
@@ -343,6 +344,8 @@ fun CameraScreen(vm: HnessViewModel) {
                 CameraButton(
                     text = if (controller.recording) {
                         "▲ " + stringResource(R.string.cam_zoom_in)
+                    } else if (!lenses.canFlip) {
+                        "▲▲ " + stringResource(R.string.cam_zoom_in)
                     } else {
                         "▲ " + stringResource(R.string.cam_flip) + "\n▲▲ " + stringResource(R.string.cam_zoom_in)
                     },

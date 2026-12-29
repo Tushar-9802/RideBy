@@ -1,9 +1,11 @@
 package com.hnesslink
 
+import android.app.Activity
 import android.app.Application
 import android.content.Context
 import android.location.Location
 import android.location.LocationManager
+import android.os.Bundle
 import com.hnesslink.assist.RiderAssistant
 import com.hnesslink.ble.BikeBleManager
 import com.hnesslink.ble.BikeKeyHandler
@@ -46,16 +48,52 @@ class HnessLinkApp : Application() {
             bikeBleManager.logExternal(direction, message)
         }
         mediaControl.preferredPackage = settings.state.value.musicAppPackage.ifBlank { null }
+        registerActivityLifecycleCallbacks(screenWatcher)
+    }
+
+    private var resumed = false
+
+    private val screenWatcher = object : ActivityLifecycleCallbacks {
+        override fun onActivityResumed(activity: Activity) {
+            resumed = true
+            if (tripServiceWaiting && rideStats.state.value.active != null) {
+                rideStats.restartLocationUpdates()
+                startTripService()
+            }
+        }
+
+        override fun onActivityPaused(activity: Activity) {
+            resumed = false
+        }
+
+        override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) = Unit
+        override fun onActivityStarted(activity: Activity) = Unit
+        override fun onActivityStopped(activity: Activity) = Unit
+        override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) = Unit
+        override fun onActivityDestroyed(activity: Activity) = Unit
+    }
+
+    private var tripServiceWaiting = false
+
+    /** Without background location Android crashes an app that starts this service unseen, so wait for the screen. */
+    private fun startTripService() {
+        tripServiceWaiting = !resumed && !BlePermissions.hasBackgroundLocation(this)
+        if (tripServiceWaiting) {
+            Logger.info("Trip GPS waits until RideBy is opened: background location is not allowed.")
+        } else {
+            TripRecordingService.start(this)
+        }
     }
 
     /** Starts automatic trip recording when the bike connects. */
     fun onBikeConnected() {
         rideStats.startRide()
-        TripRecordingService.start(this)
+        startTripService()
     }
 
     /** Stops automatic trip recording when the bike turns off or disconnects. */
     fun onBikeDisconnected(endedOnPowerOff: Boolean = false) {
+        tripServiceWaiting = false
         rideStats.stopRide(endedOnPowerOff)
         TripRecordingService.stop(this)
     }

@@ -281,6 +281,25 @@ class BikeBleManager(context: Context) {
         return true
     }
 
+    /** Joins the saved bike as soon as Android links it, even after reconnecting has given up. */
+    fun onBikeLinked(device: BluetoothDevice) {
+        val savedAddress = prefs.getString(KEY_SAVED_BIKE_ADDRESS, null)
+        if (savedAddress.isNullOrBlank() || device.address != savedAddress) return
+        when (_state.value.phase) {
+            ConnectionPhase.Idle, ConnectionPhase.Disconnected -> {
+                log(LogDirection.INFO, "Android linked the saved bike. Joining.")
+                startScan()
+            }
+            ConnectionPhase.Reconnecting -> reconnectRunnable?.let {
+                mainHandler.removeCallbacks(it)
+                reconnectRunnable = null
+                log(LogDirection.INFO, "Android linked the saved bike. Retrying now.")
+                startReconnectAttempt()
+            }
+            else -> Unit
+        }
+    }
+
     /** Removes the saved bike so it no longer connects automatically. */
     fun forgetSavedBike() {
         prefs.edit()

@@ -30,6 +30,7 @@ import com.hnesslink.R
 import com.hnesslink.assist.AssistState
 import com.hnesslink.ble.BikeKeyCode
 import com.hnesslink.ble.BikeKeyHandler
+import com.hnesslink.PhotoSize
 import com.hnesslink.ble.SamsungCameraService
 import com.hnesslink.ble.ConnectionPhase
 import com.hnesslink.data.FavoriteContact
@@ -205,7 +206,7 @@ class HnessViewModel(private val app: HnessLinkApp) : ViewModel(), BikeKeyHandle
 
     fun navigate(route: Route) {
         if (route.screen == AppScreen.CAMERA && app.settings.state.value.samsungCamera &&
-            SamsungCameraService.isOn && SamsungCameraService.open(app)
+            SamsungCameraService.isOn && SamsungCameraService.open(app, app.settings.state.value.photoSize)
         ) {
             samsungCameraOpen = true
             return
@@ -440,9 +441,17 @@ class HnessViewModel(private val app: HnessLinkApp) : ViewModel(), BikeKeyHandle
     // ---------------------------------------------------------------------
 
     override fun wantsImmediateUpDown(): Boolean =
-        SamsungCameraService.isInFront() || !_routes.value.last().screen.waitsForDoublePress(cameraRecording)
+        if (SamsungCameraService.isInFront()) {
+            SamsungCameraService.isRecording()
+        } else {
+            !_routes.value.last().screen.waitsForDoublePress(cameraRecording)
+        }
 
     override fun onUpDownDouble(code: Int): Boolean {
+        if (SamsungCameraService.isInFront()) {
+            SamsungCameraService.zoom(zoomIn = code == BikeKeyCode.UP)
+            return true
+        }
         if (_routes.value.last().screen != AppScreen.CAMERA) return false
         _cameraZoom.tryEmit(code == BikeKeyCode.UP)
         return true
@@ -473,7 +482,7 @@ class HnessViewModel(private val app: HnessLinkApp) : ViewModel(), BikeKeyHandle
             return true
         }
         if (samsung) {
-            SamsungCameraService.press(code)
+            SamsungCameraService.press(code, app.settings.state.value.photoSize)
             return true
         }
         val screen = _routes.value.last().screen
@@ -529,6 +538,10 @@ class HnessViewModel(private val app: HnessLinkApp) : ViewModel(), BikeKeyHandle
     }
 
     override fun onUpDownSingle(code: Int): Boolean {
+        if (SamsungCameraService.isInFront()) {
+            SamsungCameraService.press(code, app.settings.state.value.photoSize)
+            return true
+        }
         val screen = _routes.value.last().screen
         val key = if (code == BikeKeyCode.UP) ScreenKeyEvent.UP else ScreenKeyEvent.DOWN
         return when (screen) {
@@ -551,7 +564,7 @@ class HnessViewModel(private val app: HnessLinkApp) : ViewModel(), BikeKeyHandle
 
     override fun onUpDownImmediate(code: Int): Boolean {
         if (SamsungCameraService.isInFront()) {
-            SamsungCameraService.press(code)
+            SamsungCameraService.zoom(zoomIn = code == BikeKeyCode.UP)
             return true
         }
         when (_routes.value.last().screen) {
@@ -1210,6 +1223,8 @@ class HnessViewModel(private val app: HnessLinkApp) : ViewModel(), BikeKeyHandle
             Logger.error("Accessibility settings could not open: ${e.message}.")
         }
     }
+
+    fun setPhotoSize(size: PhotoSize) = app.settings.setPhotoSize(size)
 
     fun setLightMode(enabled: Boolean) {
         app.settings.setLightMode(enabled)

@@ -135,6 +135,15 @@
                 android:resource="@xml/file_paths" />
         </provider>
 
+        <!-- Wakes RideBy when Android links the paired bike. -->
+        <receiver
+            android:name=".ble.BikeLinkReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.bluetooth.device.action.ACL_CONNECTED" />
+            </intent-filter>
+        </receiver>
+
         <!-- Fallback when Android sends media buttons as broadcasts. -->
         <receiver
             android:name=".media.MediaButtonReceiver"

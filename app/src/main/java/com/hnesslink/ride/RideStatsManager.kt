@@ -304,6 +304,11 @@ class RideStatsManager(context: Context) {
         return fine || coarse
     }
 
+    /** Asks for GPS again once the app is on screen, after a trip that began in the background. */
+    fun restartLocationUpdates() {
+        if (synchronized(lock) { liveStartMs != null }) startLocationUpdates()
+    }
+
     @SuppressLint("MissingPermission")
     private fun startLocationUpdates() {
         if (!hasLocationPermission()) {

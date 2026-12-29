@@ -59,10 +59,8 @@ fun LiveLocationEffect(vm: HnessViewModel) {
                 else -> Unit
             }
         }
+        // Adding the observer replays ON_START, so starting here too would leave GPS on for good.
         lifecycleOwner.lifecycle.addObserver(observer)
-        if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
-            vm.startLiveMap()
-        }
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
             if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {

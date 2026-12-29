@@ -29,6 +29,17 @@ enum class FontSizeSetting(val id: String, val label: String, val scale: Float) 
     }
 }
 
+/** Photo size RideBy picks in Samsung's camera. */
+enum class PhotoSize(val id: String, val label: String) {
+    MP50("50", "50 MP"),
+    MP12("12", "12 MP"),
+    ;
+
+    companion object {
+        fun fromId(id: String?): PhotoSize = entries.firstOrNull { it.id == id } ?: MP50
+    }
+}
+
 data class AppSettingsState(
     val mapApp: MapApp = MapApp.ANY,
     val musicAppPackage: String = "",
@@ -37,6 +48,7 @@ data class AppSettingsState(
     val keepScreenOn: Boolean = false,
     val lightMode: Boolean = false,
     val samsungCamera: Boolean = false,
+    val photoSize: PhotoSize = PhotoSize.MP50,
     val speakMenu: Boolean = true,
 )
 
@@ -54,6 +66,7 @@ class AppSettings(context: Context) {
             keepScreenOn = prefs.getBoolean(KEY_KEEP_SCREEN_ON, false),
             lightMode = prefs.getBoolean(KEY_LIGHT_MODE, false),
             samsungCamera = prefs.getBoolean(KEY_SAMSUNG_CAMERA, false),
+            photoSize = PhotoSize.fromId(prefs.getString(KEY_PHOTO_SIZE, null)),
             speakMenu = prefs.getBoolean(KEY_SPEAK_MENU, true),
         ),
     )
@@ -94,6 +107,11 @@ class AppSettings(context: Context) {
         _state.value = _state.value.copy(samsungCamera = enabled)
     }
 
+    fun setPhotoSize(size: PhotoSize) {
+        prefs.edit().putString(KEY_PHOTO_SIZE, size.id).apply()
+        _state.value = _state.value.copy(photoSize = size)
+    }
+
     fun setSpeakMenu(enabled: Boolean) {
         prefs.edit().putBoolean(KEY_SPEAK_MENU, enabled).apply()
         _state.value = _state.value.copy(speakMenu = enabled)
@@ -108,6 +126,7 @@ class AppSettings(context: Context) {
         private const val KEY_KEEP_SCREEN_ON = "keep_screen_on"
         private const val KEY_LIGHT_MODE = "light_mode"
         private const val KEY_SAMSUNG_CAMERA = "samsung_camera"
+        private const val KEY_PHOTO_SIZE = "photo_size"
         private const val KEY_SPEAK_MENU = "speak_menu"
     }
 }
